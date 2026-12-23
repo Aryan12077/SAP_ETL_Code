@@ -1,0 +1,853 @@
+[
+ {
+  "id": "tpl_company_master",
+  "file": "company_master.sql",
+  "name": "Company master",
+  "report": "Company master",
+  "module": "Masters",
+  "tcode": "OX02",
+  "grain": "one row per company code",
+  "description": "Company codes with their group company (T880) and base currency.",
+  "systems": [
+   "ECC",
+   "HANA"
+  ],
+  "outputTable": "company_master",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Postgres Queries Masters/company_master.sql"
+ },
+ {
+  "id": "tpl_currency_master",
+  "file": "currency_master.sql",
+  "name": "Currency master",
+  "report": "Currency master",
+  "module": "Masters",
+  "tcode": "OY03",
+  "grain": "one row per currency in use",
+  "description": "Currencies used by the company codes, with texts and decimal places. Needs the reference table sap_ref_currency_symbol in sap_stg_hana.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "currency_master",
+  "params": [
+   {
+    "name": "language",
+    "label": "Text language (SPRAS)",
+    "default": "E"
+   }
+  ],
+  "source": "HANA/POSTGRES QUERIES/Postgres Queries Masters/currency_master.sql"
+ },
+ {
+  "id": "tpl_customer_master",
+  "file": "customer_master.sql",
+  "name": "Customer master",
+  "report": "Customer master",
+  "module": "Masters",
+  "tcode": "XD03",
+  "grain": "customer × company code",
+  "description": "Customers per company code with sales area values, region, country, industry and the employee responsible (partner function ZM).",
+  "systems": [
+   "ECC",
+   "HANA"
+  ],
+  "outputTable": "customer_master",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Postgres Queries Masters/customer_master.sql"
+ },
+ {
+  "id": "tpl_vendor_master",
+  "file": "vendor_master.sql",
+  "name": "Vendor master",
+  "report": "Vendor master",
+  "module": "Masters",
+  "tcode": "XK03",
+  "grain": "vendor × company code",
+  "description": "Vendors (suppliers) per company code with the XK03 / BP supplier fields: name, search terms, account group, address, phone, mobile, e-mail, blocks, reconciliation account, payment terms and methods, and the first bank account (bank name, IBAN) with the number of accounts.",
+  "systems": [
+   "ECC",
+   "HANA"
+  ],
+  "outputTable": "vendor_master",
+  "params": [
+   {
+    "name": "language",
+    "label": "Text language (SPRAS)",
+    "default": "E"
+   }
+  ],
+  "source": "Written for the portal from the XK03 / BP supplier screens (codebase: MASTERS/sap_vendor_master.py extracts LFA1, LFB1, LFBK, T042Z only)"
+ },
+ {
+  "id": "tpl_financial_year_master",
+  "file": "financial_year_master.sql",
+  "name": "Financial year master",
+  "report": "Financial year master",
+  "module": "Masters",
+  "tcode": "OB29",
+  "grain": "company code × fiscal year",
+  "description": "Current fiscal year start and end per company code, from the fiscal year variant (T009 / T009B).",
+  "systems": [
+   "ECC",
+   "HANA"
+  ],
+  "outputTable": "financial_year_master",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Postgres Queries Masters/financial_year_master.sql"
+ },
+ {
+  "id": "tpl_location_master",
+  "file": "location_master.sql",
+  "name": "Location master",
+  "report": "Location master",
+  "module": "Masters",
+  "tcode": "OX10",
+  "grain": "plant × storage location",
+  "description": "Plants and storage locations with company code and address (ADRC).",
+  "systems": [
+   "ECC",
+   "HANA"
+  ],
+  "outputTable": "location_master",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Postgres Queries Masters/location_master.sql"
+ },
+ {
+  "id": "tpl_material_master",
+  "file": "material_master.sql",
+  "name": "Material master",
+  "report": "Material master",
+  "module": "Masters",
+  "tcode": "MM03",
+  "grain": "material × plant",
+  "description": "Materials per plant with descriptions, type and group texts, hierarchy levels 1–5 (MVKE), units, MRP values and valuation price.",
+  "systems": [
+   "ECC",
+   "HANA"
+  ],
+  "outputTable": "material_master",
+  "params": [
+   {
+    "name": "language",
+    "label": "Text language (SPRAS)",
+    "default": "E"
+   }
+  ],
+  "source": "HANA/POSTGRES QUERIES/Postgres Queries Masters/material_master.sql"
+ },
+ {
+  "id": "tpl_inventory_ageing",
+  "file": "inventory_ageing.sql",
+  "name": "Inventory ageing",
+  "report": "Inventory ageing",
+  "module": "Inventory",
+  "tcode": "MB5L",
+  "grain": "material × valuation area",
+  "description": "Stock value and quantity by age bucket from MBEW and the valuation history MBEWH.",
+  "systems": [
+   "ECC",
+   "HANA"
+  ],
+  "outputTable": "inventory_ageing",
+  "params": [
+   {
+    "name": "language",
+    "label": "Text language (SPRAS)",
+    "default": "E"
+   }
+  ],
+  "source": "HANA/POSTGRES QUERIES/Postgres Queries Masters/inventory_ageing.sql"
+ },
+ {
+  "id": "tpl_asset_register_ecc",
+  "file": "asset_register_ecc.sql",
+  "name": "Asset register (ECC)",
+  "report": "Asset register",
+  "module": "Finance",
+  "tcode": "AR01",
+  "grain": "one row per asset sub-number",
+  "description": "Fixed assets with organisational assignment, values and depreciation (ANLA, ANLZ, ANLC, T095).",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "asset_register_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/asset_register_ecc_postgres.sql"
+ },
+ {
+  "id": "tpl_chart_of_accounts_ecc",
+  "file": "chart_of_accounts_ecc.sql",
+  "name": "Chart of accounts with FS version (ECC)",
+  "report": "Chart of accounts with FS version",
+  "module": "Finance",
+  "tcode": "FSE2",
+  "grain": "one row per G/L account and company code",
+  "description": "G/L accounts with texts and their position in the financial statement version hierarchy (FAGL_011PC/QT/ZC, T011T).",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "chart_of_accounts_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/chart_of_accounts_ecc_final.sql"
+ },
+ {
+  "id": "tpl_coois_ecc",
+  "file": "coois_ecc.sql",
+  "name": "COOIS – production orders (ECC)",
+  "report": "COOIS – production orders",
+  "module": "Production",
+  "tcode": "COOIS",
+  "grain": "one row per production order",
+  "description": "Production orders with status, order type text (T003P), material and profit centre. Version v2. Pipeline: filter AUFK on AUTYP = 10 (production orders), as the COOIS extractor did.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "coois_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/coois_ecc_postgres_v2.sql",
+  "pipelineFilters": [
+   {
+    "table": "AUFK",
+    "field": "AUTYP",
+    "operator": "EQ",
+    "values": [
+     "10"
+    ],
+    "reason": "The query expects only production orders (order category 10)."
+   }
+  ]
+ },
+ {
+  "id": "tpl_fbl1n_ecc",
+  "file": "fbl1n_ecc.sql",
+  "name": "FBL1N – vendor line items (ECC)",
+  "report": "FBL1N – vendor line items",
+  "module": "Finance",
+  "tcode": "FBL1N",
+  "grain": "one row per vendor line item",
+  "description": "Open and cleared vendor items (BSIK/BSAK) with net due date, clearing date and signed amounts. Version v1.3.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "fbl1n_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/fbl1n_ecc_postgres_updated.sql"
+ },
+ {
+  "id": "tpl_fbl3n_ecc",
+  "file": "fbl3n_ecc.sql",
+  "name": "FBL3N – G/L line items (ECC)",
+  "report": "FBL3N – G/L line items",
+  "module": "Finance",
+  "tcode": "FBL3N",
+  "grain": "one row per G/L line item",
+  "description": "Open and cleared G/L account items (BSIS/BSAS) with company code currency.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "fbl3n_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/fbl3n_ecc_postgres.sql"
+ },
+ {
+  "id": "tpl_fbl5n_ecc",
+  "file": "fbl5n_ecc.sql",
+  "name": "FBL5N – customer line items (ECC)",
+  "report": "FBL5N – customer line items",
+  "module": "Finance",
+  "tcode": "FBL5N",
+  "grain": "one row per customer line item",
+  "description": "Open and cleared customer items (BSID/BSAD); UGX/RWF amounts x100 for zero-decimal currencies.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "fbl5n_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/fbl5n_ugx_rwf_updated_ecc_postgres.sql"
+ },
+ {
+  "id": "tpl_ih08_ecc",
+  "file": "ih08_ecc.sql",
+  "name": "IH08 – equipment register (ECC)",
+  "report": "IH08 – equipment register",
+  "module": "Maintenance",
+  "tcode": "IH08",
+  "grain": "one row per equipment",
+  "description": "Equipment with descriptions, location, functional location, status and S070 history.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "ih08_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/ih08_ecc_postgres.sql"
+ },
+ {
+  "id": "tpl_iw29_ecc",
+  "file": "iw29_ecc.sql",
+  "name": "IW29 – PM notifications (ECC)",
+  "report": "IW29 – PM notifications",
+  "module": "Maintenance",
+  "tcode": "IW29",
+  "grain": "one row per notification",
+  "description": "PM notifications with cost (PMCO), root cause (QMFE), status and downtime. Version v3.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "iw29_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/iw29_ecc_postgres_v3.sql"
+ },
+ {
+  "id": "tpl_iw38_ecc",
+  "file": "iw38_ecc.sql",
+  "name": "IW38 – PM orders (ECC)",
+  "report": "IW38 – PM orders",
+  "module": "Maintenance",
+  "tcode": "IW38",
+  "grain": "one row per PM order",
+  "description": "PM orders with equipment, functional location, status and costs.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "iw38_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/iw38_ecc_postgres.sql"
+ },
+ {
+  "id": "tpl_iw39_ecc",
+  "file": "iw39_ecc.sql",
+  "name": "IW39 – PM orders display (ECC)",
+  "report": "IW39 – PM orders display",
+  "module": "Maintenance",
+  "tcode": "IW39",
+  "grain": "one row per PM order",
+  "description": "PM orders with order type text (T003P), status flags and actual costs (version 000). Version v2.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "iw39_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/iw39_ecc_postgres_v2.sql"
+ },
+ {
+  "id": "tpl_material_hierarchy_ecc",
+  "file": "material_hierarchy_ecc.sql",
+  "name": "Material hierarchy – PGMI (ECC)",
+  "report": "Material hierarchy – PGMI",
+  "module": "Masters",
+  "tcode": null,
+  "grain": "one row per material and storage location",
+  "description": "Main group → product group → material from the planning material table PGMI, with types, groups and storage locations.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "material_hierarchy_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/mara_makt_pgmi_mard_hierarchy.sql"
+ },
+ {
+  "id": "tpl_mb51_ecc",
+  "file": "mb51_ecc.sql",
+  "name": "MB51 – material documents (ECC)",
+  "report": "MB51 – material documents",
+  "module": "Inventory",
+  "tcode": "MB51",
+  "grain": "one row per material document item",
+  "description": "Material document list (MKPF/MSEG) with descriptions and signed quantities. Updated version.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "mb51_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/mb51_updated_ecc_postgres.sql"
+ },
+ {
+  "id": "tpl_mb52_ecc",
+  "file": "mb52_ecc.sql",
+  "name": "MB52 – warehouse stocks (ECC)",
+  "report": "MB52 – warehouse stocks",
+  "module": "Inventory",
+  "tcode": "MB52",
+  "grain": "one row per material, plant and storage location",
+  "description": "Unrestricted and batch stock with valuation, company code and last goods receipt.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "mb52_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/mb52_ecc_postgres.sql"
+ },
+ {
+  "id": "tpl_mb5b_ecc",
+  "file": "mb5b_ecc.sql",
+  "name": "MB5B – stock on posting date (ECC)",
+  "report": "MB5B – stock on posting date",
+  "module": "Inventory",
+  "tcode": "MB5B",
+  "grain": "one row per material, plant and storage location",
+  "description": "Stock on a posting date calculated backwards from current stock (MARD) and movements. Updated version; dates in CTE_PARAMS.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "mb5b_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/mb5b_updated_ecc_postgres.sql"
+ },
+ {
+  "id": "tpl_mcp1_ecc",
+  "file": "mcp1_ecc.sql",
+  "name": "MCP1 – operations and lead times (ECC)",
+  "report": "MCP1 – operations and lead times",
+  "module": "Production",
+  "tcode": "MCP1",
+  "grain": "one row per order operation",
+  "description": "Production order operations with work centres, confirmations and lead times from S022. Version v2. Pipeline: filter AUFK on AUTYP IN (10, 40), as the MCP1 extractor did.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "mcp1_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/mcp1_ecc_postgres_v2.sql",
+  "pipelineFilters": [
+   {
+    "table": "AUFK",
+    "field": "AUTYP",
+    "operator": "IN",
+    "values": [
+     "10",
+     "40"
+    ],
+    "reason": "The query expects production and process orders (order categories 10 and 40)."
+   }
+  ]
+ },
+ {
+  "id": "tpl_me2m_ecc",
+  "file": "me2m_ecc.sql",
+  "name": "ME2M – purchase orders (ECC)",
+  "report": "ME2M – purchase orders",
+  "module": "Purchase",
+  "tcode": "ME2M",
+  "grain": "one row per purchase order item",
+  "description": "Purchase order items with vendor, schedule lines, goods receipts and open quantity.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "me2m_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/me2m_ecc_postgres.sql"
+ },
+ {
+  "id": "tpl_profit_loss_ecc",
+  "file": "profit_loss_ecc.sql",
+  "name": "Profit & loss statement (ECC)",
+  "report": "Profit & loss statement",
+  "module": "Finance",
+  "tcode": "F.01",
+  "grain": "one row per company code and G/L account",
+  "description": "P&L from classic G/L totals (GLT0) for a reporting year against a comparison year; periods in CTE_PARAMS.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "profit_loss_ecc",
+  "params": [
+   {
+    "name": "reporting_year",
+    "label": "Reporting year (GLT0-RYEAR)",
+    "default": "2026"
+   },
+   {
+    "name": "comparison_year",
+    "label": "Comparison year (GLT0-RYEAR)",
+    "default": "2025"
+   }
+  ],
+  "source": "ECC/POSTGRES QUERIES/profit_loss_ecc_postgres.sql"
+ },
+ {
+  "id": "tpl_va05_ecc",
+  "file": "va05_ecc.sql",
+  "name": "VA05 – sales orders (ECC)",
+  "report": "VA05 – sales orders",
+  "module": "Sales",
+  "tcode": "VA05",
+  "grain": "one row per sales order schedule line",
+  "description": "Sales orders with partners, schedule lines, deliveries and status; UGX/RWF scaling. Version new v2.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "va05_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/va05_ecc_postgres_new_v2.sql"
+ },
+ {
+  "id": "tpl_vf05n_ecc",
+  "file": "vf05n_ecc.sql",
+  "name": "VF05N – billing documents (ECC)",
+  "report": "VF05N – billing documents",
+  "module": "Sales",
+  "tcode": "VF05N",
+  "grain": "one row per billing item",
+  "description": "Billing items with quantity, COGS, branch, warehouse and sales executive (PA0001); UGX/RWF scaling. New version.",
+  "systems": [
+   "ECC"
+  ],
+  "outputTable": "vf05n_ecc",
+  "params": [],
+  "source": "ECC/POSTGRES QUERIES/sap_vf05n_new_postgres.sql"
+ },
+ {
+  "id": "tpl_chart_of_accounts_hana",
+  "file": "chart_of_accounts_hana.sql",
+  "name": "Chart of accounts with FS version (S/4HANA)",
+  "report": "Chart of accounts with FS version",
+  "module": "Finance",
+  "tcode": "FSE2",
+  "grain": "one row per G/L account and company code",
+  "description": "G/L accounts with texts and their position in the financial statement version hierarchy (FAGL_011PC/QT/ZC, T011T).",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "chart_of_accounts_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/chart_of_accounts_hana_final.sql"
+ },
+ {
+  "id": "tpl_coois_hana",
+  "file": "coois_hana.sql",
+  "name": "COOIS – production orders (S/4HANA)",
+  "report": "COOIS – production orders",
+  "module": "Production",
+  "tcode": "COOIS",
+  "grain": "one row per production order",
+  "description": "Production orders with status, material and profit centre.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "coois_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Production Queries/coois_postgres.sql"
+ },
+ {
+  "id": "tpl_fbl1n_hana",
+  "file": "fbl1n_hana.sql",
+  "name": "FBL1N – vendor line items (S/4HANA)",
+  "report": "FBL1N – vendor line items",
+  "module": "Finance",
+  "tcode": "FBL1N",
+  "grain": "one row per vendor line item",
+  "description": "Vendor items from the Universal Journal ACDOCA (KOART K); same 27 columns as the ECC version.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "fbl1n_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Finance Queries/FBL1N_Acdoca_hana.sql"
+ },
+ {
+  "id": "tpl_fbl3n_hana",
+  "file": "fbl3n_hana.sql",
+  "name": "FBL3N – G/L line items (S/4HANA)",
+  "report": "FBL3N – G/L line items",
+  "module": "Finance",
+  "tcode": "FBL3N",
+  "grain": "one row per G/L line item",
+  "description": "G/L items from ACDOCA (KOART S/M); same 43 columns as the ECC version.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "fbl3n_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Finance Queries/FBL3N_Acdoca_hana.sql"
+ },
+ {
+  "id": "tpl_fbl5n_hana",
+  "file": "fbl5n_hana.sql",
+  "name": "FBL5N – customer line items (S/4HANA)",
+  "report": "FBL5N – customer line items",
+  "module": "Finance",
+  "tcode": "FBL5N",
+  "grain": "one row per customer line item",
+  "description": "Customer items from ACDOCA (KOART D); same 47 columns as the ECC version.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "fbl5n_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Finance Queries/FBL5N_Acdoca_hana.sql"
+ },
+ {
+  "id": "tpl_goods_in_transit_hana",
+  "file": "goods_in_transit_hana.sql",
+  "name": "Goods in transit (S/4HANA)",
+  "report": "Goods in transit",
+  "module": "Purchase",
+  "tcode": null,
+  "grain": "one row per goods-in-transit document",
+  "description": "Custom GIT table ZGIT with accounting documents (BKPF/BSEG) and vendor names; PO / delivery filters in params.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "goods_in_transit_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Goods_In_Transit.sql"
+ },
+ {
+  "id": "tpl_ih01_hana",
+  "file": "ih01_hana.sql",
+  "name": "IH01 – functional location hierarchy (S/4HANA)",
+  "report": "IH01 – functional location hierarchy",
+  "module": "Maintenance",
+  "tcode": "IH01",
+  "grain": "one row per leaf functional location",
+  "description": "Four-level functional location hierarchy (IFLOT/IFLOTX) with planning plant, planner group and work centre. Ported from the SQL Server version.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "ih01_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/ih01_functional_location_ssms.sql"
+ },
+ {
+  "id": "tpl_ih08_hana",
+  "file": "ih08_hana.sql",
+  "name": "IH08 – equipment register (S/4HANA)",
+  "report": "IH08 – equipment register",
+  "module": "Maintenance",
+  "tcode": "IH08",
+  "grain": "one row per equipment",
+  "description": "Equipment with descriptions, location, functional location, status and S070 history.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "ih08_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/ih08_hana_postgres.sql"
+ },
+ {
+  "id": "tpl_iw29_hana",
+  "file": "iw29_hana.sql",
+  "name": "IW29 – PM notifications (S/4HANA)",
+  "report": "IW29 – PM notifications",
+  "module": "Maintenance",
+  "tcode": "IW29",
+  "grain": "one row per notification",
+  "description": "PM notifications with cost (PMCO), root cause (QMFE), status and downtime.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "iw29_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/iw29_hana_postgres.sql"
+ },
+ {
+  "id": "tpl_iw38_hana",
+  "file": "iw38_hana.sql",
+  "name": "IW38 – PM orders (S/4HANA)",
+  "report": "IW38 – PM orders",
+  "module": "Maintenance",
+  "tcode": "IW38",
+  "grain": "one row per PM order",
+  "description": "PM orders with equipment, functional location, status and costs.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "iw38_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/iw38_hana_postgres.sql"
+ },
+ {
+  "id": "tpl_iw39_hana",
+  "file": "iw39_hana.sql",
+  "name": "IW39 – PM orders display (S/4HANA)",
+  "report": "IW39 – PM orders display",
+  "module": "Maintenance",
+  "tcode": "IW39",
+  "grain": "one row per PM order",
+  "description": "PM orders with order type text (T003P), status flags and actual costs. Version v3.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "iw39_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/iw39_hana_postgres.sql"
+ },
+ {
+  "id": "tpl_mb52_hana",
+  "file": "mb52_hana.sql",
+  "name": "MB52 – warehouse stocks (S/4HANA)",
+  "report": "MB52 – warehouse stocks",
+  "module": "Inventory",
+  "tcode": "MB52",
+  "grain": "one row per material, plant and storage location",
+  "description": "Unrestricted and batch stock with valuation, company code and last goods receipt.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "mb52_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Inventory Queries/MB52_query.sql"
+ },
+ {
+  "id": "tpl_mcp1_hana",
+  "file": "mcp1_hana.sql",
+  "name": "MCP1 – operations and lead times (S/4HANA)",
+  "report": "MCP1 – operations and lead times",
+  "module": "Production",
+  "tcode": "MCP1",
+  "grain": "one row per order operation",
+  "description": "Production order operations with work centres, confirmations and lead times from S022.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "mcp1_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/mcp1_hana_postgres.sql"
+ },
+ {
+  "id": "tpl_va05_hana",
+  "file": "va05_hana.sql",
+  "name": "VA05 – sales orders (S/4HANA)",
+  "report": "VA05 – sales orders",
+  "module": "Sales",
+  "tcode": "VA05",
+  "grain": "one row per sales order item",
+  "description": "Sales order items with first schedule line, sold-to, employee responsible (PA0002), deliveries, invoices, returns and status (VBAK.GBSTK / VBAP.GBSTA); inquiries and quotations excluded; UGX/RWF scaling. Version v4, validated against VA05 on 01.12.2026.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "va05_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/va05_hana_postgres.sql",
+  "pipelineFilters": [
+   {
+    "table": "VBPA",
+    "field": "PARVW",
+    "operator": "IN",
+    "values": [
+     "AG",
+     "ZM"
+    ],
+    "reason": "The query only uses the sold-to (AG) and employee responsible (ZM) partners; other partner functions are wasted SAP load."
+   },
+   {
+    "table": "PA0002",
+    "field": "ENDDA",
+    "operator": "EQ",
+    "values": [
+     "99991231"
+    ],
+    "reason": "The query joins one name per personnel number; only the current PA0002 record (valid to 31.12.9999) avoids duplicate rows."
+   }
+  ]
+ },
+ {
+  "id": "tpl_vf05n_hana",
+  "file": "vf05n_hana.sql",
+  "name": "VF05N – billing documents (S/4HANA)",
+  "report": "VF05N – billing documents",
+  "module": "Sales",
+  "tcode": "VF05N",
+  "grain": "one row per billing item",
+  "description": "Billing items with quantity, COGS, branch, warehouse and sales executive (PA0001); UGX/RWF scaling.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "vf05n_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/vf05n_hana_postgres.sql"
+ },
+ {
+  "id": "tpl_zmprodr_summary_hana",
+  "file": "zmprodr_summary_hana.sql",
+  "name": "ZMPRODR – machine production summary (S/4HANA)",
+  "report": "ZMPRODR – machine production summary",
+  "module": "Production",
+  "tcode": "ZMPRODR",
+  "grain": "one row per machine / loom and section",
+  "description": "Custom report ZMPRODR, query 1 (summary): production and achievement % per machine and loom. Dates in params.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "zmprodr_summary_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Production Queries/zmprodr_postgres.sql (query 1)"
+ },
+ {
+  "id": "tpl_zmprodr_detail_hana",
+  "file": "zmprodr_detail_hana.sql",
+  "name": "ZMPRODR – machine production detail (S/4HANA)",
+  "report": "ZMPRODR – machine production detail",
+  "module": "Production",
+  "tcode": "ZMPRODR",
+  "grain": "one row per machine, section and material",
+  "description": "Custom report ZMPRODR, query 2 (detailed summary) with quality, shade and design per material. Dates in params.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "zmprodr_detail_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Production Queries/zmprodr_postgres.sql (query 2)"
+ },
+ {
+  "id": "tpl_zpackper_hana",
+  "file": "zpackper_hana.sql",
+  "name": "ZPACKPER – packing performance (S/4HANA)",
+  "report": "ZPACKPER – packing performance",
+  "module": "Production",
+  "tcode": "ZPACKPER",
+  "grain": "one row per job card and packing order",
+  "description": "Custom report ZPACKPER: weaving, finishing, rework and packed pieces per job card. Extract MATDOC with BWART 101, 261 and 311 and AFPO with order types PK01/PK02/PH01/PH02.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "zpackper_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Production Queries/zpackper_postgres.sql",
+  "pipelineFilters": [
+   {
+    "table": "MATDOC",
+    "field": "BWART",
+    "operator": "IN",
+    "values": [
+     "101",
+     "261",
+     "311"
+    ],
+    "reason": "The query only uses movement types 101, 261 and 311; reading the rest of MATDOC is wasted SAP load."
+   }
+  ]
+ },
+ {
+  "id": "tpl_zprodr_hana",
+  "file": "zprodr_hana.sql",
+  "name": "ZPRODR – production report (S/4HANA)",
+  "report": "ZPRODR – production report",
+  "module": "Production",
+  "tcode": "ZPRODR",
+  "grain": "one row per production line",
+  "description": "Custom report ZPRODR with quality / shade / design codes (ZCUSTOM_TAB, ZTMG_A) and material groups. Dates in params.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "zprodr_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Production Queries/zprodr_postgres.sql"
+ },
+ {
+  "id": "tpl_zweff_hana",
+  "file": "zweff_hana.sql",
+  "name": "ZWEFF – weaving efficiency (S/4HANA)",
+  "report": "ZWEFF – weaving efficiency",
+  "module": "Production",
+  "tcode": "ZWEFF",
+  "grain": "one row per loom and day",
+  "description": "Custom report ZWEFF: loom efficiency per shift from ZWEFF and ZLOOM. Dates and sections in params.",
+  "systems": [
+   "HANA"
+  ],
+  "outputTable": "zweff_hana",
+  "params": [],
+  "source": "HANA/POSTGRES QUERIES/Production Queries/zweff_postgres.sql"
+ }
+]

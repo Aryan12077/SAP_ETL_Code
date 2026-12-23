@@ -1,0 +1,11 @@
+# Portal API — install into the PICFARE venv (Python 3.8), which already has
+# pyrfc, psycopg2 and python-dotenv from ..\..\requirements.txt.
+# Upper bounds keep these on the last releases that support Python 3.8.
+fastapi>=0.115,<0.125
+pydantic>=2.7,<2.11
+uvicorn>=0.30,<0.34
+keyring>=24,<26          # Windows Credential Manager for passwords entered in the portal
+PyYAML>=6.0              # reads sap_tables_by_module.yaml
+python-dotenv>=1.0
+
+# tests only:  pip install pytest httpx

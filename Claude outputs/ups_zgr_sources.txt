@@ -1,0 +1,161 @@
+Expected from the SAP export:
+  PO 4500067061 -> PO Logics DOMESTIC SALE, CBM 0,     Gross Weight 87631.6
+  PO 4500067071 -> PO Logics IMPORT,        CBM 16.83, Gross Weight 5820
+  PO 6100015791 -> PO Logics EXPORT SALE,   CBM 1.2,   Gross Weight 1387
+  PO 4500067064 -> PO Logics COURIER CHARGES, CBM 0,   Gross Weight 1.2
+  PO 7500001347 -> PO Logics IMPORT,        CBM 2.69,  Gross Weight 2718
+  PO 4500067321 -> PO Logics MISC,          CBM 0,     Gross Weight 0
+  GR 5001351645 -> Vendor Bill No. DI/26-27/0407 (invoice XBLNR is JDOTXF7)
+  GR 5001350256 -> Vendor Bill No. 2026-27/173   (invoice XBLNR is GH/XH2627/009078)
+  GR 5001356329 -> Vendor Bill No. blank         (invoice XBLNR is 2026/27/1183)
+
+
+== EKKO: customer fields (4)
+  ZAUFNR                         CHAR000012  ZAUFNR                         Reference ORder Number
+  ZZPO_LOGICS                    CHAR000025  ZPO_LOGICS                     Po Logics
+  ZZCBM                          DEC000015  ZZCBM                          CBM
+  ZZGROSS_WEIGHT                 DEC000015  ZZGROSS_WEIGHT                 GROSS WEIGHT
+    EBELN=4500067061 | ZZPO_LOGICS=DOMESTIC SALE | ZZCBM=0.00 | ZZGROSS_WEIGHT=87631.600
+    EBELN=4500067064 | ZZPO_LOGICS=COURIER CHARGES | ZZCBM=0.00 | ZZGROSS_WEIGHT=1.200
+    EBELN=4500067071 | ZZPO_LOGICS=IMPORT | ZZCBM=16.83 | ZZGROSS_WEIGHT=5820.000
+    EBELN=4500067321 | ZZPO_LOGICS=MISC | ZZCBM=0.00 | ZZGROSS_WEIGHT=0.000
+    EBELN=6100015791 | ZZPO_LOGICS=EXPORT SALE | ZZCBM=1.20 | ZZGROSS_WEIGHT=1387.000
+    EBELN=7500001347 | ZZPO_LOGICS=IMPORT | ZZCBM=2.69 | ZZGROSS_WEIGHT=2718.000
+
+== EKPO: customer fields (1)
+  ZMENGE                         QUAN000013  ZMENGE                         Actual Qty
+
+== MKPF: customer fields (0)
+
+== MSEG: customer fields (0)
+
+== RBKP: customer fields (0)
+
+== RSEG: customer fields (0)
+
+== ZCBM_TAB: 9 fields
+  K MANDT                          CLNT000003  MANDT                          Client
+  K ZKUNNR                         CHAR000010  EKUNNR                         Customer
+  K ZVKORG                         CHAR000004  VKORG                          Sales Organization
+  K ZVTWEG                         CHAR000002  VTWEG                          Distribution Channel
+  K ZSPART                         CHAR000002  SPART                          Division
+  K ZPSTD                          CHAR000003                                 
+    ZPDLM                          QUAN000013                                 
+    ZPDWM                          QUAN000013                                 
+    ZPDHM                          QUAN000013                                 
+    rows (first 10, no PO/GR key field): 10
+    MANDT=500 | ZKUNNR=0000200015 | ZVKORG=UPS | ZVTWEG=EX | ZSPART=ID | ZPSTD=12 | ZPDLM=1206.50 | ZPDWM=800.10 | ZPDHM=355.60
+    MANDT=500 | ZKUNNR=0000200015 | ZVKORG=UPS | ZVTWEG=EX | ZSPART=ID | ZPSTD=24 | ZPDLM=1206.50 | ZPDWM=800.10 | ZPDHM=533.40
+    MANDT=500 | ZKUNNR=0000200089 | ZVKORG=UPS | ZVTWEG=EX | ZSPART=ID | ZPSTD=12 | ZPDLM=1206.50 | ZPDWM=800.10 | ZPDHM=355.60
+    MANDT=500 | ZKUNNR=0000200089 | ZVKORG=UPS | ZVTWEG=EX | ZSPART=ID | ZPSTD=24 | ZPDLM=1206.50 | ZPDWM=800.10 | ZPDHM=533.40
+    MANDT=500 | ZKUNNR=0000200231 | ZVKORG=UPPL | ZVTWEG=EX | ZSPART=ID | ZPSTD=12 | ZPDLM=1206.50 | ZPDWM=800.10 | ZPDHM=355.60
+    MANDT=500 | ZKUNNR=0000200231 | ZVKORG=UPPL | ZVTWEG=EX | ZSPART=ID | ZPSTD=24 | ZPDLM=1206.50 | ZPDWM=800.10 | ZPDHM=533.40
+    MANDT=500 | ZKUNNR=0000200232 | ZVKORG=UPS | ZVTWEG=EX | ZSPART=ID | ZPSTD=12 | ZPDLM=1206.50 | ZPDWM=800.10 | ZPDHM=355.60
+    MANDT=500 | ZKUNNR=0000200232 | ZVKORG=UPS | ZVTWEG=EX | ZSPART=ID | ZPSTD=24 | ZPDLM=1206.50 | ZPDWM=800.10 | ZPDHM=533.40
+    MANDT=500 | ZKUNNR=0000200237 | ZVKORG=UPS | ZVTWEG=EX | ZSPART=ID | ZPSTD=12 | ZPDLM=1206.50 | ZPDWM=800.10 | ZPDHM=355.60
+    MANDT=500 | ZKUNNR=0000200237 | ZVKORG=UPS | ZVTWEG=EX | ZSPART=ID | ZPSTD=24 | ZPDLM=1206.50 | ZPDWM=800.10 | ZPDHM=533.40
+
+== ZMKPF: 4 fields
+  K MANDT                          CLNT000003  MANDT                          Client
+  K MBLNR                          CHAR000010  MBLNR                          Number of Material Document
+  K MJAHR                          NUMC000004  MJAHR                          Material Document Year
+    EBELN                          CHAR000010  EBELN                          Purchasing Document Number
+    rows for the sample keys: 0
+
+== ZINV_HEADER: 13 fields
+    COMPANY_NAME                   CHAR000025  BUTXT                          Name of Company Code or Company
+    ADDRESS                        CHAR000255  ZADDR_TXT                      Address
+    GSTIN                          CHAR000018  J_1IGSTCD3                     Tax Number 3
+    STATE                          CHAR000070  ZSTATE_TXT                     State
+    SUPP_NAME                      CHAR000030  NAME1                          Name
+    SUPP_ADDRESS                   CHAR000255  ZADDR_TXT                      Address
+    INVOICE_NO                     CHAR000010  BELNR_D                        Document Number of an Accounting Document
+    INVOICE_DATE                   DATS000008  BUDAT                          Posting Date in the Document
+    INVOICE_TIME                   TIMS000006  CPUTM                          Time of Entry
+    PLACE_SUPPLY                   CHAR000255  ZADDR_TXT                      Address
+    REV_CHARGE                     CHAR000004  J_1BBRANC_                     Business Place
+    SUPP_GST                       CHAR000020  BPTAXNUM                       Business Partner Tax Number
+    AMT_WORDS                      CHAR000255  ZADDR_TXT                      Address
+    (rows not readable: 5 (rc=5): key=TABLE_NOT_AVAILABLE, message=ID:DO Type:X Number:410 [MSG: class=DO, type=X, number=410, v1-4:=;;;])
+
+== ZINV_ITEM: 14 fields
+    SNO                            INT4000010  INT4                           4 Byte Signed Integer
+    DESCRIPTION                    CHAR000050  SGTXT                          Item Text
+    HSN                            CHAR000010  CHAR10                         Character Field with Length 10
+    QTY                            CURR000023  DMBTR                          Amount in local currency
+    TAXVALUE                       CURR000023  DMBTR                          Amount in local currency
+    AMOUNT                         CURR000023  DMBTR                          Amount in local currency
+    CGST                           CURR000023  HWSTE                          Tax Amount in Local Currency
+    SGST                           CURR000023  HWSTE                          Tax Amount in Local Currency
+    IGST                           CURR000023  HWSTE                          Tax Amount in Local Currency
+    SUB_TOT                        CURR000023  HWSTE                          Tax Amount in Local Currency
+    MAIN_TOT                       CURR000023  HWSTE                          Tax Amount in Local Currency
+    NEWSUB_TOT                     CURR000023  HWSTE                          Tax Amount in Local Currency
+    REV_CHAR                       CURR000023  HWSTE                          Tax Amount in Local Currency
+    WAERS                          CUKY000005  WAERS                          Currency Key
+    (rows not readable: 5 (rc=5): key=TABLE_NOT_AVAILABLE, message=ID:DO Type:X Number:410 [MSG: class=DO, type=X, number=410, v1-4:=;;;])
+
+== ZINV_GRDATE: 2 fields
+  K VBELN                          CHAR000010  VBELN                          Sales and Distribution Document Number
+  K GR_DATE                        DATS000008                                 
+    rows (first 10, no PO/GR key field): 0
+
+== ZMILL_INFO: 9 fields
+  K MBLNR                          CHAR000010  MBLNR                          Number of Material Document
+  K MJAHR                          NUMC000004  MJAHR                          Material Document Year
+  K ZEILE                          NUMC000004  MBLPO                          Item in Material Document
+    ZMILL_NAME                     CHAR000030  ZMILL_NAMEDE                   MILL NAME
+    ZMILL_COUNTRY                  CHAR000015  ZMILL_COUNTRYDE                MILL COUNTRY
+    ZMILL_COUNTRY_MELT_POUR        CHAR000030  ZMILL_COUNTRYMPOUR             COUNTRY MELT POUR
+    Z_COMPLIANCE                   CHAR000017  Z_COMPLIANCE                   COMPLIANCE
+    ERDAT                          DATS000008  ERDAT                          Record Created On
+    ERNAM                          CHAR000012  ERNAM                          Name of Person Responsible for Creating the Object
+    rows for the sample keys: 0
+
+== ZPACK_H: 9 fields
+  K AUFNR                          CHAR000012  AUFNR                          Order Number
+  K WERKS                          CHAR000004  WERKS_D                        Plant
+  K MATNR                          CHAR000040  MATNR                          Material Number
+    ZPP01                          CHAR000001  ZPP01                          Tcode ZPP01 Status
+    ZPP02                          CHAR000001  ZPP02                          Tcode ZPP02 Status
+    ZPP03                          CHAR000001  ZPP03                          Tcode ZPP03 Status
+    ZPP04                          CHAR000001  ZPP04                          Tcode ZPP04 Status
+    ZPP05                          CHAR000001  ZPP05                          Tcode ZPP05 Status
+    MESSAGE                        CHAR000040  CHAR40                         Character field of length 40
+    rows (first 10, no PO/GR key field): 10
+    ZPP04=P | MESSAGE=Document could not Posted
+    AUFNR=000005124787 | WERKS=UP01 | MATNR=9AV73116048XB51 | ZPP01=P | MESSAGE=Error while Creating HU
+    AUFNR=000005138487 | WERKS=UP01 | MATNR=7HV96024344XC33 | ZPP01=P | MESSAGE=Error while Creating HU
+    AUFNR=000005141811 | WERKS=UP01 | MATNR=7HV96024344XC33 | ZPP01=P | MESSAGE=Error while Creating HU
+    AUFNR=000005141819 | WERKS=UP01 | MATNR=18V28140026KA57 | ZPP01=P | MESSAGE=Error while Creating HU
+    AUFNR=000005142520 | WERKS=UP01 | MATNR=18V98310016XF29 | ZPP01=P | MESSAGE=Error while Creating HU
+    AUFNR=000005143004 | WERKS=UP01 | MATNR=18V28140026KA57 | ZPP01=C | ZPP02=C | ZPP03=C | ZPP04=P | MESSAGE=139150UPS
+    AUFNR=000005155501 | WERKS=UP01 | MATNR=9AV73116048XB51 | ZPP01=P | MESSAGE=Error while Creating HU
+    AUFNR=000005161534 | WERKS=UP01 | MATNR=18V98310016XF29 | ZPP01=P | MESSAGE=Error while Creating HU
+    AUFNR=000005168019 | WERKS=UP01 | MATNR=34V89310024WL1U | ZPP01=P | MESSAGE=Error while Creating HU
+
+== ZPACKINGLIST: 5 fields
+    KDMAT                          CHAR000035  KDMAT                          Customer Material
+    CHARG                          CHAR000010  CHARG_D                        Batch Number
+    CHARGBAR                       CHAR000010  CHARG_D                        Batch Number
+    QBC                            CHAR000030  CHAR30                         30 Characters
+    ZPLANNER                       CHAR000030  ZPLANNER                       planner
+    (rows not readable: 5 (rc=5): key=TABLE_NOT_AVAILABLE, message=ID:DO Type:X Number:410 [MSG: class=DO, type=X, number=410, v1-4:=;;;])
+
+== ZPACKLIST: 9 fields
+  K MANDT                          CLNT000003  MANDT                          Client
+  K FASCO_F                        CHAR000025                                 
+    FASCO_S                        CHAR000020                                 
+    MAKTX                          CHAR000040  MAKTX                          Material Description
+    KDMAT                          CHAR000035  KDMAT                          Customer Material
+    PART_SIZE                      CHAR000030                                 
+    MATNR                          CHAR000040  MATNR                          Material Number
+    UPC                            CHAR000020                                 
+    IMAGE_FILE                     CHAR000030                                 
+    rows (first 10, no PO/GR key field): 0
+
+== ZEXPORT_INV_VAL: 3 fields
+  K MANDT                          CLNT000003  MANDT                          Client
+  K ZCUSTCODE                      CHAR000020  ZCUST                          Data Element For Customer
+    ZSALE_ORG                      CHAR000010  ZSAL_ORG                       Sales Organization
+    rows (first 10, no PO/GR key field): 0

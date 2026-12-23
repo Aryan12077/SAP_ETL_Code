@@ -1,0 +1,2792 @@
+metadata:
+  title: SAP Extracted Tables Inventory
+  description: Comprehensive module-wise catalog of all SAP tables extracted across the PICFARE codebase (both SAP ECC and
+    SAP S/4HANA environments).
+  codebase_root: d:\ARYAN GUPTA OLD LAPTOP BACKUP\PROJECTS\Picfair\PICFARE FINAL
+  generated_by: DeepMind Antigravity Pair Programmer
+  total_modules: 7
+  extraction_technologies:
+  - SAP NetWeaver RFC SDK (sapnwrfc)
+  - PyRFC (Python RFC Connector)
+  - PostgreSQL (psycopg2 bulk loading / staging)
+modules:
+  sales_and_distribution:
+    module_code: SD
+    module_name: Sales & Distribution
+    description: Extraction of sales orders, schedule lines, document flows, billing documents, and customer/pricing data.
+    source_directories:
+    - ECC/(1) SALES
+    - HANA/(1) SALES
+    pipelines:
+    - name: VA05 Sales Orders Extractor
+      script: (1) SALES/VA05_Sale_Orders.py
+      orchestrator: (1) SALES/VA05_Sale_Orders_Orchestrator.py
+      tcode_equivalent: VA05 / VA05N
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    - name: VF05N Billing Documents Extractor
+      script: (1) SALES/VF05N_Billing_Orders.py
+      orchestrator: (1) SALES/VF05N_Billing_Orders_Orchestrator.py
+      tcode_equivalent: VF05 / VF05N
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    tables:
+    - table_name: VBAK
+      description: 'Sales Document: Header Data'
+      sap_system: Both (ECC & HANA)
+      role: Anchor Table (Pass 1)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_vbak
+      source_scripts:
+      - ECC/(1) SALES/VA05_Sale_Orders.py
+      - HANA/(1) SALES/VA05_Sale_Orders.py
+      key_fields_extracted:
+      - VBELN
+      - AUDAT
+      - BSTNK
+      - WAERK
+      - VKGRP
+      - KUNNR
+      - BUKRS_VF
+      business_purpose: Primary order header filtered by company code (BUKRS_VF) and document creation date range (AUDAT).
+        Drives downstream collection of VBELN and KUNNR key sets.
+    - table_name: VBAP
+      description: 'Sales Document: Item Data'
+      sap_system: Both (ECC & HANA)
+      role: Child Transactional Table (Pass 2)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_vbap
+      source_scripts:
+      - ECC/(1) SALES/VA05_Sale_Orders.py
+      - HANA/(1) SALES/VA05_Sale_Orders.py
+      key_fields_extracted:
+      - VBELN
+      - POSNR
+      - MATNR
+      - ARKTX
+      - KWMENG
+      - KBMENG
+      - NETWR
+      - VRKME
+      - LGORT
+      - WERKS
+      business_purpose: Item level details including material code (MATNR), item text (ARKTX), order quantities, item net
+        value, plant, and storage location. Collects MATNR key set.
+    - table_name: VBEP
+      description: 'Sales Document: Schedule Line Data'
+      sap_system: Both (ECC & HANA)
+      role: Child Transactional Table (Pass 2)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_vbep
+      source_scripts:
+      - ECC/(1) SALES/VA05_Sale_Orders.py
+      - HANA/(1) SALES/VA05_Sale_Orders.py
+      key_fields_extracted:
+      - VBELN
+      - POSNR
+      - EDATU
+      - ETENR
+      - WMENG
+      - BMENG
+      business_purpose: Delivery schedule dates (EDATU) and confirmed scheduled quantities (WMENG, BMENG) for each sales order
+        line item.
+    - table_name: VBPA
+      description: 'Sales Document: Partner Functions'
+      sap_system: Both (ECC & HANA)
+      role: Partner Lookup Table (Pass 2 & Pass 3)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_vbpa / stg_sap_vbpa_er
+      source_scripts:
+      - ECC/(1) SALES/VA05_Sale_Orders.py
+      - HANA/(1) SALES/VA05_Sale_Orders.py
+      - ECC/(1) SALES/VF05N_Billing_Orders.py
+      - HANA/(1) SALES/VF05N_Billing_Orders.py
+      key_fields_extracted:
+      - VBELN
+      - POSNR
+      - PARVW
+      - PERNR
+      - KUNNR
+      business_purpose: Partner roles assigned to orders and billings. Extracted for Sold-to Party (PARVW='AG') and Sales
+        Representative / Employee Responsible (PARVW='VE'/'ZM'/'ER'), collecting PERNR and KUNNR.
+    - table_name: VBUK
+      description: 'Sales Document: Header Status and Administrative Data'
+      sap_system: Both (ECC & HANA)
+      role: Status Table (Pass 2)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_vbuk
+      source_scripts:
+      - ECC/(1) SALES/VA05_Sale_Orders.py
+      - HANA/(1) SALES/VA05_Sale_Orders.py
+      key_fields_extracted:
+      - VBELN
+      - GBSTK
+      business_purpose: 'Header-level overall processing status (GBSTK: Open, Being Processed, Completed).'
+    - table_name: VBUP
+      description: 'Sales Document: Item Status'
+      sap_system: Both (ECC & HANA)
+      role: Status Table (Pass 2)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_vbup
+      source_scripts:
+      - ECC/(1) SALES/VA05_Sale_Orders.py
+      - HANA/(1) SALES/VA05_Sale_Orders.py
+      key_fields_extracted:
+      - VBELN
+      - POSNR
+      - GBSTA
+      business_purpose: Item-level overall processing status (GBSTA) for delivery and billing progress.
+    - table_name: VBFA
+      description: Sales Document Flow
+      sap_system: Both (ECC & HANA)
+      role: Relationship / Document Flow Table (Pass 2)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_vbfa
+      source_scripts:
+      - ECC/(1) SALES/VA05_Sale_Orders.py
+      - HANA/(1) SALES/VA05_Sale_Orders.py
+      key_fields_extracted:
+      - VBELV
+      - POSNV
+      - VBELN
+      - POSNN
+      - VBTYP_N
+      business_purpose: Document flow links tracking preceding sales orders (VBELV) to subsequent deliveries and customer
+        invoices (VBELN).
+    - table_name: VBRK
+      description: 'Billing Document: Header Data'
+      sap_system: Both (ECC & HANA)
+      role: Anchor Table (Pass 1)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_vbrk
+      source_scripts:
+      - ECC/(1) SALES/VF05N_Billing_Orders.py
+      - HANA/(1) SALES/VF05N_Billing_Orders.py
+      key_fields_extracted:
+      - VBELN
+      - FKART
+      - FKTYP
+      - VBTYP
+      - FKDAT
+      - VKORG
+      - VTWEG
+      - KUNAG
+      - KUNRG
+      - NETWR
+      - WAERK
+      - MWSBK
+      - RFBSK
+      - ERNAM
+      - BUKRS
+      - ERDAT
+      - ERZET
+      - BELNR
+      - GJAHR
+      - FKSTO
+      - SFAKN
+      - BSTNK_VF
+      - SPART
+      - ZTERM
+      business_purpose: Billing header anchor table filtered by billing date range (FKDAT) and company code (BUKRS). Extracts
+        net value, tax, currency, and accounting document references.
+    - table_name: VBRP
+      description: 'Billing Document: Item Data'
+      sap_system: Both (ECC & HANA)
+      role: Child Transactional Table (Pass 2)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_vbrp
+      source_scripts:
+      - ECC/(1) SALES/VF05N_Billing_Orders.py
+      - HANA/(1) SALES/VF05N_Billing_Orders.py
+      key_fields_extracted:
+      - VBELN
+      - POSNR
+      - MATNR
+      - ARKTX
+      - FKIMG
+      - VRKME
+      - WAVWR
+      - VKBUR
+      - LGORT
+      - WERKS
+      - NETWR
+      - GSBER
+      business_purpose: Billed line items providing billed quantities (FKIMG), Cost of Goods Sold (WAVWR), sales office/branch
+        (VKBUR), plant, and warehouse/storage location.
+    - table_name: KNA1
+      description: General Data in Customer Master
+      sap_system: Both (ECC & HANA)
+      role: Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_kna1
+      source_scripts:
+      - ECC/(1) SALES/VA05_Sale_Orders.py
+      - HANA/(1) SALES/VA05_Sale_Orders.py
+      - ECC/(1) SALES/VF05N_Billing_Orders.py
+      - HANA/(1) SALES/VF05N_Billing_Orders.py
+      key_fields_extracted:
+      - KUNNR
+      - NAME1
+      - NAME2
+      - ORT01
+      - LAND1
+      business_purpose: Resolves customer code (KUNNR / KUNAG) to registered company names, city, and country.
+    - table_name: MAKT
+      description: Material Descriptions
+      sap_system: Both (ECC & HANA)
+      role: Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_makt
+      source_scripts:
+      - ECC/(1) SALES/VA05_Sale_Orders.py
+      - HANA/(1) SALES/VA05_Sale_Orders.py
+      key_fields_extracted:
+      - MATNR
+      - MAKTX
+      business_purpose: Retrieves English short text descriptions (MAKTX) for materials ordered in sales transactions.
+    - table_name: LIPS
+      description: 'SD Document: Delivery: Item Data'
+      sap_system: Both (ECC & HANA)
+      role: Delivery Reference Table (Pass 3)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_lips
+      source_scripts:
+      - ECC/(1) SALES/VA05_Sale_Orders.py
+      - HANA/(1) SALES/VA05_Sale_Orders.py
+      key_fields_extracted:
+      - VBELN
+      - POSNR
+      - LGORT
+      business_purpose: Supplements delivery storage location (LGORT) for outgoing outbound deliveries.
+    - table_name: T001L
+      description: Storage Locations Master
+      sap_system: Both (ECC & HANA)
+      role: Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_t001l
+      source_scripts:
+      - ECC/(1) SALES/VF05N_Billing_Orders.py
+      - HANA/(1) SALES/VF05N_Billing_Orders.py
+      key_fields_extracted:
+      - WERKS
+      - LGORT
+      - LGOBE
+      business_purpose: Resolves storage location code (LGORT) to warehouse name (LGOBE) within each plant (WERKS).
+    - table_name: MBEW
+      description: Material Valuation
+      sap_system: Both (ECC & HANA)
+      role: Valuation Lookup Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mbew
+      source_scripts:
+      - ECC/(1) SALES/VF05N_Billing_Orders.py
+      - HANA/(1) SALES/VF05N_Billing_Orders.py
+      key_fields_extracted:
+      - MATNR
+      - BWKEY
+      - STPRS
+      - VERPR
+      business_purpose: Retrieves standard unit price (STPRS) and moving average price (VERPR) for billed products.
+    - table_name: PA0001
+      description: 'HR Master Record: Infotype 0001 (Organizational Assignment)'
+      sap_system: Both (ECC & HANA)
+      role: HR Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_pa0001
+      source_scripts:
+      - ECC/(1) SALES/VF05N_Billing_Orders.py
+      - HANA/(1) SALES/VF05N_Billing_Orders.py
+      key_fields_extracted:
+      - PERNR
+      - ENAME
+      - SNAME
+      - BUKRS
+      - WERKS
+      - BEGDA
+      - ENDDA
+      business_purpose: Resolves personnel number (PERNR) from sales partner VBPA to formatted employee names (ENAME, SNAME).
+    - table_name: PA0002
+      description: 'HR Master Record: Infotype 0002 (Personal Data)'
+      sap_system: Both (ECC & HANA)
+      role: HR Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_pa0002
+      source_scripts:
+      - ECC/(1) SALES/VA05_Sale_Orders.py
+      - HANA/(1) SALES/VA05_Sale_Orders.py
+      key_fields_extracted:
+      - PERNR
+      - VORNA
+      - NACHN
+      - GBORT
+      - NATIO
+      - VNAMC
+      - NCHMC
+      business_purpose: Provides first name (VORNA) and last name (NACHN) for employee responsible linked to sales orders.
+  materials_management_purchasing:
+    module_code: MM-PUR
+    module_name: Materials Management - Purchasing
+    description: Extraction of purchase orders, purchase requisitions, delivery schedules, vendor confirmations, goods in
+      transit, and accounting flows.
+    source_directories:
+    - ECC/(2) PURCHASE
+    - HANA/(2) PURCHASE
+    pipelines:
+    - name: ME2M Purchase Orders Extractor
+      script: (2) PURCHASE/ME2M_Purchase_Orders.py
+      orchestrator: (2) PURCHASE/ME2M_Purchase_Orders_Orchestrator.py
+      tcode_equivalent: ME2M
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+    - name: Purchase Requisitions Status Extractor
+      script: (2) PURCHASE/Purchase_Requisition_Orders.py
+      orchestrator: (2) PURCHASE/Purchase_Requisition_Orders_Orchestrator.py
+      tcode_equivalent: Z_2013_PR_STATUS / ME5A
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+    - name: Goods In Transit Extractor
+      script: (2) PURCHASE/Goods_in_Transit.py
+      tcode_equivalent: ZFI_GIT
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+    tables:
+    - table_name: EKKO
+      description: Purchasing Document Header
+      sap_system: Both (ECC & HANA)
+      role: Anchor / Relationship Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_me2m_ekko / stg_sap_prstatus_ekko / stg_sap_git_ekko
+      source_scripts:
+      - ECC/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - HANA/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - ECC/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - HANA/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - ECC/(2) PURCHASE/Goods_in_Transit.py
+      key_fields_extracted:
+      - EBELN
+      - BUKRS
+      - BSART
+      - BSTYP
+      - LOEKZ
+      - STATU
+      - AEDAT
+      - ERNAM
+      - LIFNR
+      - EKGRP
+      - WAERS
+      - BEDAT
+      - FRGGR
+      - FRGSX
+      - FRGKE
+      - FRGZU
+      - FRGRL
+      - ZTERM
+      - INCO1
+      - INCO2
+      - KONNR
+      business_purpose: Header anchor for PO tracking filtered by PO date (BEDAT) and company code (BUKRS). Carries purchasing
+        group, vendor (LIFNR), and release status.
+    - table_name: EKPO
+      description: Purchasing Document Item
+      sap_system: Both (ECC & HANA)
+      role: Child Transactional Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_me2m_ekpo / stg_sap_prstatus_ekpo / stg_sap_git_ekpo
+      source_scripts:
+      - ECC/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - HANA/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - ECC/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - HANA/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - ECC/(2) PURCHASE/Goods_in_Transit.py
+      key_fields_extracted:
+      - EBELN
+      - EBELP
+      - LOEKZ
+      - STATU
+      - MATNR
+      - TXZ01
+      - WERKS
+      - LGORT
+      - MATKL
+      - PSTYP
+      - KNTTP
+      - MENGE
+      - MEINS
+      - NETPR
+      - PEINH
+      - NETWR
+      - BRTWR
+      - ELIKZ
+      - EREKZ
+      - WEPOS
+      - REPOS
+      - BANFN
+      - BNFPO
+      - INFNR
+      - AFNAM
+      business_purpose: PO line items with material code, short text, ordered quantity, unit price, delivery complete status
+        (ELIKZ), final invoice flag (EREKZ), and PR linkage (BANFN/BNFPO).
+    - table_name: EKET
+      description: Delivery Schedule Lines
+      sap_system: Both (ECC & HANA)
+      role: Child Transactional Table (Line Driver)
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_me2m_eket
+      source_scripts:
+      - ECC/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - HANA/(2) PURCHASE/ME2M_Purchase_Orders.py
+      key_fields_extracted:
+      - EBELN
+      - EBELP
+      - ETENR
+      - EINDT
+      - SLFDT
+      - MENGE
+      - WEMNG
+      - GLMNG
+      - DABMG
+      - AMENG
+      - FIXKZ
+      - ESTKZ
+      - BEDAT
+      - BANFN
+      - BNFPO
+      business_purpose: Requested delivery dates (EINDT), scheduled line quantities (MENGE), goods received quantity (WEMNG),
+        and open/outstanding quantity (DABMG).
+    - table_name: EKBE
+      description: History per Purchasing Document (PO History)
+      sap_system: Both (ECC & HANA)
+      role: Transaction History / Actuals Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_me2m_ekbe / stg_sap_prstatus_ekbe
+      source_scripts:
+      - ECC/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - HANA/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - ECC/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - HANA/(2) PURCHASE/Purchase_Requisition_Orders.py
+      key_fields_extracted:
+      - EBELN
+      - EBELP
+      - ZEKKN
+      - VGABE
+      - GJAHR
+      - BELNR
+      - BUZEI
+      - BEWTP
+      - BWART
+      - BUDAT
+      - MENGE
+      - BPMNG
+      - DMBTR
+      - WRBTR
+      - WAERS
+      - SHKZG
+      - ELIKZ
+      - XBLNR
+      - BLDAT
+      business_purpose: Records all goods receipts (VGABE='E', movement 101/102) and invoice receipts (VGABE='Q') posted against
+        POs to calculate open quantities and values.
+    - table_name: EKES
+      description: Vendor Confirmations
+      sap_system: Both (ECC & HANA)
+      role: Vendor Acknowledgment Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_me2m_ekes
+      source_scripts:
+      - ECC/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - HANA/(2) PURCHASE/ME2M_Purchase_Orders.py
+      key_fields_extracted:
+      - EBELN
+      - EBELP
+      - ETENS
+      - EINDT
+      - MENGE
+      - EBTYP
+      - KZDIS
+      - SGT_SCAT
+      business_purpose: 'Vendor shipping confirmations and order acknowledgements (EBTYP: AB, LA) with confirmed delivery
+        dates and quantities.'
+    - table_name: EKKN
+      description: Account Assignment in Purchasing Document
+      sap_system: Both (ECC & HANA)
+      role: Cost Object Assignment Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_me2m_ekkn
+      source_scripts:
+      - ECC/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - HANA/(2) PURCHASE/ME2M_Purchase_Orders.py
+      key_fields_extracted:
+      - EBELN
+      - EBELP
+      - ZEKKN
+      - LOEKZ
+      - MENGE
+      - VPROZ
+      - NETWR
+      - SAKTO
+      - GSBER
+      - KOSTL
+      - AUFNR
+      - PRCTR
+      - PS_PSP_PNR
+      - NPLNR
+      - KOKRS
+      - WEMPF
+      - ABLAD
+      business_purpose: Cost allocation details linking PO items to G/L accounts (SAKTO), cost centers (KOSTL), internal orders
+        (AUFNR), profit centers, and WBS elements.
+    - table_name: EBAN
+      description: Purchase Requisition
+      sap_system: Both (ECC & HANA)
+      role: Anchor Table for PR Status
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_prstatus_eban
+      source_scripts:
+      - ECC/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - HANA/(2) PURCHASE/Purchase_Requisition_Orders.py
+      key_fields_extracted:
+      - BANFN
+      - BNFPO
+      - BSART
+      - BSTYP
+      - BSAKZ
+      - LOEKZ
+      - STATU
+      - ESTKZ
+      - FRGKZ
+      - FRGZU
+      - FRGST
+      - EKGRP
+      - ERNAM
+      - ERDAT
+      - AFNAM
+      - TXZ01
+      - MATNR
+      - WERKS
+      - LGORT
+      - BEDNR
+      - MATKL
+      - MENGE
+      - MEINS
+      - BADAT
+      - LFDAT
+      - FRGDT
+      - PREIS
+      - PEINH
+      - PSTYP
+      - KNTTP
+      - EBAKZ
+      business_purpose: Anchor table for PR status tracking filtered by requisition date (BADAT) and plant (WERKS). Captures
+        requisitioner (AFNAM), closed status (EBAKZ), and deletion flag.
+    - table_name: EBKN
+      description: Purchase Requisition Account Assignment
+      sap_system: Both (ECC & HANA)
+      role: Child Account Assignment Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_prstatus_ebkn
+      source_scripts:
+      - ECC/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - HANA/(2) PURCHASE/Purchase_Requisition_Orders.py
+      key_fields_extracted:
+      - BANFN
+      - BNFPO
+      - ZEBKN
+      - LOEKZ
+      - MENGE
+      - VPROZ
+      - SAKTO
+      - KOSTL
+      - AUFNR
+      - PRCTR
+      business_purpose: Account assignment for purchase requisitions, collecting internal orders (AUFNR) and G/L accounts
+        (SAKTO).
+    - table_name: AUFK
+      description: Order Master Data (Internal Orders)
+      sap_system: Both (ECC & HANA)
+      role: Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_prstatus_aufk
+      source_scripts:
+      - ECC/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - HANA/(2) PURCHASE/Purchase_Requisition_Orders.py
+      key_fields_extracted:
+      - AUFNR
+      - KTEXT
+      - AUART
+      - AUTYP
+      business_purpose: Resolves internal order numbers (AUFNR) into short text descriptions (KTEXT) for requisition reporting.
+    - table_name: SKAT
+      description: 'G/L Account Master Record: Description'
+      sap_system: Both (ECC & HANA)
+      role: Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_prstatus_skat
+      source_scripts:
+      - ECC/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - HANA/(2) PURCHASE/Purchase_Requisition_Orders.py
+      key_fields_extracted:
+      - SPRAS
+      - KTOPL
+      - SAKNR
+      - TXT50
+      business_purpose: Resolves G/L account numbers (SAKNR) to long descriptions (TXT50) using the system chart of accounts
+        (KTOPL).
+    - table_name: MCH1
+      description: Batches (Across Plants)
+      sap_system: Both (ECC & HANA)
+      role: Batch Dimension Table (Optional)
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_prstatus_mch1
+      source_scripts:
+      - ECC/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - HANA/(2) PURCHASE/Purchase_Requisition_Orders.py
+      key_fields_extracted:
+      - MATNR
+      - CHARG
+      - VFDAT
+      - HSDAT
+      business_purpose: Batch master tracking for materials with batch-specific expiration and manufacturing dates.
+    - table_name: LFA1
+      description: Vendor Master General Data
+      sap_system: Both (ECC & HANA)
+      role: Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_me2m_lfa1 / stg_sap_prstatus_lfa1 / stg_sap_git_lfa1
+      source_scripts:
+      - ECC/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - HANA/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - ECC/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - HANA/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - HANA/(2) PURCHASE/Goods_in_Transit.py
+      key_fields_extracted:
+      - LIFNR
+      - NAME1
+      - NAME2
+      - ORT01
+      - LAND1
+      - REGIO
+      - KTOKK
+      - SPERM
+      - LOEVM
+      business_purpose: Resolves vendor codes (LIFNR) into registered vendor names, address, city, country, and purchasing
+        block flags.
+    - table_name: MAKT
+      description: Material Descriptions
+      sap_system: Both (ECC & HANA)
+      role: Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_me2m_makt / stg_sap_prstatus_makt
+      source_scripts:
+      - ECC/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - HANA/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - ECC/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - HANA/(2) PURCHASE/Purchase_Requisition_Orders.py
+      key_fields_extracted:
+      - MATNR
+      - MAKTX
+      business_purpose: Resolves material code to English description (MAKTX) across POs and requisitions.
+    - table_name: ZGIT
+      description: Goods In Transit (Custom Tracking Table)
+      sap_system: HANA
+      role: Custom Anchor Table (ZFI_GIT)
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_git_zgit
+      source_scripts:
+      - HANA/(2) PURCHASE/Goods_in_Transit.py
+      key_fields_extracted:
+      - BUKRS
+      - EBELN
+      - VBELN
+      - LIFNR
+      - WKURS
+      - WAERS
+      - INV_VAL
+      - BLDAT
+      - BELNR
+      - GJAHR
+      - MBLNR
+      - MJAHR
+      - REV_BELNR
+      - GIT_STATUS
+      business_purpose: Custom goods-in-transit table tracking inbound delivery (VBELN), PO (EBELN), accounting documents,
+        and GRN documents.
+    - table_name: BKPF
+      description: Accounting Document Header
+      sap_system: HANA
+      role: Accounting Document Lookup Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_git_bkpf
+      source_scripts:
+      - HANA/(2) PURCHASE/Goods_in_Transit.py
+      key_fields_extracted:
+      - BUKRS
+      - BELNR
+      - GJAHR
+      - BLART
+      - STBLG
+      business_purpose: Resolves document type (BLART) and reversal document number (STBLG) for accounting entries linked
+        to ZGIT.
+    - table_name: BSEG
+      description: Accounting Document Segment
+      sap_system: HANA
+      role: Accounting Line Item Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_git_bseg
+      source_scripts:
+      - HANA/(2) PURCHASE/Goods_in_Transit.py
+      key_fields_extracted:
+      - BUKRS
+      - BELNR
+      - GJAHR
+      - BUZEI
+      - SHKZG
+      - DMBTR
+      - RFCCUR
+      business_purpose: Debit lines (SHKZG='S') capturing local currency amounts (DMBTR) for inbound goods in transit accounting
+        docs.
+    - table_name: ZSHIPMENT02
+      description: Waiting Port Entry - PO Item & Invoice Data
+      sap_system: ECC
+      role: Custom Anchor Table (Pass 1)
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_git_zshipment02
+      source_scripts:
+      - ECC/(2) PURCHASE/Goods_in_Transit.py
+      key_fields_extracted:
+      - EBELN
+      - POITEMSEQ
+      - MATNR
+      - MAKTX
+      - MENGE
+      - MEINS
+      - WEIGHT
+      - WT_UOM
+      - VOLUM
+      - VOL_UOM
+      - INV_NO
+      - INV_DATE
+      - CONTAINER
+      - COMP
+      - ACTIVE2
+      business_purpose: Custom port shipment table tracking purchase order item sequence, invoice number/date, container ID,
+        and goods weight/volume.
+    - table_name: ZSHIPMENT01
+      description: Waiting Port Entry - Container & Shipment Tracking
+      sap_system: ECC
+      role: Custom Tracking Table (Pass 2)
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_git_zshipment01
+      source_scripts:
+      - ECC/(2) PURCHASE/Goods_in_Transit.py
+      key_fields_extracted:
+      - CONTAINER
+      - CONT_TYPE
+      - CONT_SIZE
+      - BILL_OF_LAD
+      - BL_DATE
+      - VESSEL_NO
+      - VOYAGE_NO
+      - SHIPMENT_NO
+      - DATE_OF_SHIPMENT
+      - SHIPPING_LINE
+      - FROM_PORT
+      - TO_PORT
+      - EDA_PORT
+      - TRUCK_NO
+      - TRANSPORTER_NM
+      - CONSIGNMENT_NO
+      - GATEPASS_NO
+      business_purpose: 'Captures maritime container logistics: bill of lading, shipping vessel, voyage, shipping line, origin/destination
+        ports, and trucking details.'
+  inventory_management:
+    module_code: MM-IM
+    module_name: Inventory Management
+    description: Extraction of storage location stock, batch stock, material movements, historical inventory balances, and
+      inventory valuation.
+    source_directories:
+    - ECC/(3) INVENTORY
+    - ECC/MASTERS
+    - HANA/MASTERS
+    pipelines:
+    - name: MB52 Warehouse Stock Balances Extractor
+      script: (3) INVENTORY/MB52_Inventory_Data.py
+      orchestrator: (3) INVENTORY/MB52_Inventory_Data_Orchestrator.py
+      tcode_equivalent: MB52
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    - name: MB51 Material Document Movement Extractor
+      script: (3) INVENTORY/sap_mb51_updated_claude.py
+      tcode_equivalent: MB51
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+    - name: MB5B Material Document Balance Extractor
+      script: (3) INVENTORY/sap_mb5b_stg.py
+      tcode_equivalent: MB5B
+      rfc_methods:
+      - RFC_READ_TABLE
+    - name: Inventory Ageing Valuation Extractor
+      script: MASTERS/sap_inventory_ageing.py / sap_inventory_ageing_v2.py
+      tcode_equivalent: MC.9 / Custom Ageing
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+    tables:
+    - table_name: MARD
+      description: Storage Location Data for Material
+      sap_system: ECC
+      role: Anchor Table for Current Stock (MB52)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mb52_mard
+      source_scripts:
+      - ECC/(3) INVENTORY/MB52_Inventory_Data.py
+      - ECC/(3) INVENTORY/sap_mb52_test_150926.py
+      key_fields_extracted:
+      - MATNR
+      - WERKS
+      - LGORT
+      - LABST
+      - INSME
+      - SPEME
+      - RETME
+      - UMLME
+      business_purpose: 'Captures current inventory positions: unrestricted stock (LABST), stock in quality inspection (INSME),
+        and blocked stock (SPEME) per plant and warehouse.'
+    - table_name: MCHB
+      description: Batch Stocks
+      sap_system: ECC
+      role: Batch Stock Table (Pass 2)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mb52_mchb
+      source_scripts:
+      - ECC/(3) INVENTORY/MB52_Inventory_Data.py
+      - ECC/(3) INVENTORY/sap_mb52_test_150926.py
+      key_fields_extracted:
+      - MATNR
+      - WERKS
+      - LGORT
+      - CHARG
+      - CLABS
+      - CINSM
+      - CSPEM
+      - SGT_SCAT
+      business_purpose: Breakdown of unrestricted and restricted stock by physical batch number (CHARG) and stock segment
+        (SGT_SCAT).
+    - table_name: MARA
+      description: General Material Data
+      sap_system: Both (ECC & HANA)
+      role: Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mb52_mara / stg_sap_mb5b_mara / stg_sap_mm_mara
+      source_scripts:
+      - ECC/(3) INVENTORY/MB52_Inventory_Data.py
+      - ECC/(3) INVENTORY/sap_mb5b_stg.py
+      - HANA/MASTERS/sap_inventory_ageing_v2.py
+      key_fields_extracted:
+      - MATNR
+      - MEINS
+      - MTART
+      - MATKL
+      business_purpose: Material attributes including base unit of measure (MEINS), material type (MTART), and material group
+        (MATKL).
+    - table_name: MBEW
+      description: Material Valuation
+      sap_system: Both (ECC & HANA)
+      role: Valuation & Stock Value Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mb52_mbew / stg_sap_mb5b_mbew / stg_sap_mm_mbew
+      source_scripts:
+      - ECC/(3) INVENTORY/MB52_Inventory_Data.py
+      - ECC/(3) INVENTORY/sap_mb5b_stg.py
+      - ECC/MASTERS/sap_inventory_ageing.py
+      - HANA/MASTERS/sap_inventory_ageing.py
+      - HANA/MASTERS/sap_inventory_ageing_v2.py
+      key_fields_extracted:
+      - MATNR
+      - BWKEY
+      - BWTAR
+      - LBKUM
+      - SALK3
+      - VERPR
+      - STPRS
+      - PEINH
+      - VPRSV
+      business_purpose: Provides total inventory valuation amount (SALK3), evaluated total stock (LBKUM), standard price (STPRS),
+        and moving price (VERPR) per valuation area (BWKEY).
+    - table_name: MBEWH
+      description: 'Material Valuation: Valuation History'
+      sap_system: Both (ECC & HANA)
+      role: Historical Inventory Balance Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_mm_mbewh
+      source_scripts:
+      - ECC/MASTERS/sap_inventory_ageing.py
+      - HANA/MASTERS/sap_inventory_ageing.py
+      - HANA/MASTERS/sap_inventory_ageing_v2.py
+      key_fields_extracted:
+      - MATNR
+      - BWKEY
+      - BWTAR
+      - LFGJA
+      - LFMON
+      - LBKUM
+      - SALK3
+      - VERPR
+      - STPRS
+      - PEINH
+      business_purpose: Stores month-end closing inventory valuation balances (fiscal year LFGJA and period LFMON) used to
+        calculate historical inventory ageing buckets.
+    - table_name: MKPF
+      description: 'Header: Material Document'
+      sap_system: ECC
+      role: Movement Document Header Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mb52_mkpf / stg_sap_mb51_mkpf / stg_sap_mb5b_mkpf
+      source_scripts:
+      - ECC/(3) INVENTORY/MB52_Inventory_Data.py
+      - ECC/(3) INVENTORY/sap_mb51_updated_claude.py
+      - ECC/(3) INVENTORY/sap_mb5b_stg.py
+      key_fields_extracted:
+      - MBLNR
+      - MJAHR
+      - BUDAT
+      - BLDAT
+      - CPUDT
+      - CPUTM
+      - USNAM
+      - BKTXT
+      business_purpose: Material document header capturing posting date (BUDAT), document date (BLDAT), creation user (USNAM),
+        and header text (BKTXT).
+    - table_name: MSEG
+      description: 'Document Segment: Material (Movement Line Items)'
+      sap_system: ECC
+      role: Movement Document Item Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mb52_mseg / stg_sap_mb51_mseg / stg_sap_mb5b_mseg
+      source_scripts:
+      - ECC/(3) INVENTORY/MB52_Inventory_Data.py
+      - ECC/(3) INVENTORY/sap_mb51_updated_claude.py
+      - ECC/(3) INVENTORY/sap_mb5b_stg.py
+      key_fields_extracted:
+      - MBLNR
+      - MJAHR
+      - ZEILE
+      - BWART
+      - MATNR
+      - WERKS
+      - LGORT
+      - CHARG
+      - SHKZG
+      - MENGE
+      - MEINS
+      - DMBTR
+      - WAERS
+      - BWTAR
+      - BUKRS
+      - ERFMG
+      - ERFME
+      - BUDAT_MKPF
+      business_purpose: 'Item-level inventory transactions: movement types (BWART e.g. 101 GR, 201 GI, 261 Order Issue, 311
+        Transfer), debit/credit indicator (SHKZG), and quantity posted.'
+    - table_name: MAKT
+      description: Material Descriptions
+      sap_system: Both (ECC & HANA)
+      role: Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mb51_makt / stg_sap_mb5b_makt / stg_sap_mm_makt
+      source_scripts:
+      - ECC/(3) INVENTORY/sap_mb51_updated_claude.py
+      - ECC/(3) INVENTORY/sap_mb5b_stg.py
+      - HANA/MASTERS/sap_inventory_ageing_v2.py
+      key_fields_extracted:
+      - MATNR
+      - MAKTX
+      - SPRAS
+      business_purpose: Resolves material code to English description (MAKTX) across inventory movement reports.
+    - table_name: T001
+      description: Company Codes
+      sap_system: ECC
+      role: Organization Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mb52_t001 / stg_sap_mb5b_t001
+      source_scripts:
+      - ECC/(3) INVENTORY/MB52_Inventory_Data.py
+      - ECC/(3) INVENTORY/sap_mb5b_stg.py
+      key_fields_extracted:
+      - BUKRS
+      - BUTXT
+      - WAERS
+      business_purpose: Resolves company code (BUKRS) to legal company name (BUTXT) and local currency key (WAERS).
+    - table_name: T001K
+      description: Valuation Area
+      sap_system: ECC
+      role: Organization Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mb52_t001k / stg_sap_mb5b_t001k
+      source_scripts:
+      - ECC/(3) INVENTORY/MB52_Inventory_Data.py
+      - ECC/(3) INVENTORY/sap_mb5b_stg.py
+      key_fields_extracted:
+      - BWKEY
+      - BUKRS
+      business_purpose: Maps plant valuation area (BWKEY) to legal company code (BUKRS).
+    - table_name: T001W
+      description: Plants / Branches
+      sap_system: ECC
+      role: Organization Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mb52_t001w / stg_sap_mb5b_t001w
+      source_scripts:
+      - ECC/(3) INVENTORY/MB52_Inventory_Data.py
+      - ECC/(3) INVENTORY/sap_mb5b_stg.py
+      key_fields_extracted:
+      - WERKS
+      - NAME1
+      - BWKEY
+      business_purpose: Plant master data providing plant name (NAME1) and corresponding valuation area key (BWKEY).
+    - table_name: T156
+      description: Movement Type Definition
+      sap_system: ECC
+      role: Configuration Dimension Table
+      extraction_method: RFC_READ_TABLE
+      target_staging_table: stg_sap_mb5b_t156
+      source_scripts:
+      - ECC/(3) INVENTORY/sap_mb5b_stg.py
+      key_fields_extracted:
+      - BWART
+      - SHKZG
+      - KZBEW
+      business_purpose: 'Defines stock movement logic: default debit/credit indicator and movement category (KZBEW) for MB5B
+        calculations.'
+    - table_name: T156T
+      description: Movement Type Text
+      sap_system: ECC
+      role: Configuration Dimension Table
+      extraction_method: RFC_READ_TABLE
+      target_staging_table: stg_sap_mb5b_t156t
+      source_scripts:
+      - ECC/(3) INVENTORY/sap_mb5b_stg.py
+      key_fields_extracted:
+      - BWART
+      - BTEXT
+      - SPRAS
+      business_purpose: Translates movement type code (BWART) to descriptive text (BTEXT) in English.
+  financial_accounting:
+    module_code: FI
+    module_name: Financial Accounting
+    description: Extraction of Accounts Payable (AP / FBL1N), General Ledger (GL / FBL3N), Accounts Receivable (AR / FBL5N),
+      open items, cleared items, and currency configurations.
+    source_directories:
+    - ECC/(4) FINANCE
+    pipelines:
+    - name: FBL1N Vendor Line Items Extractor
+      script: (4) FINANCE/sap_fbl1n_claude_postgres.py
+      tcode_equivalent: FBL1N
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+    - name: FBL3N G/L Account Line Items Extractor
+      script: (4) FINANCE/sap_fbl3n_290626.py
+      tcode_equivalent: FBL3N
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    - name: FBL5N Customer Line Items Extractor
+      script: (4) FINANCE/sap_fbl5n_postgres_new_v2.py
+      tcode_equivalent: FBL5N
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    tables:
+    - table_name: BSIK
+      description: 'Accounting: Secondary Index for Vendors (Open Items)'
+      sap_system: ECC
+      role: Accounts Payable Open Items (Pass 1)
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_fbl1n_bsik
+      source_scripts:
+      - ECC/(4) FINANCE/sap_fbl1n_claude_postgres.py
+      key_fields_extracted:
+      - BUKRS
+      - LIFNR
+      - UMSKS
+      - UMSKZ
+      - AUGDT
+      - AUGBL
+      - ZUONR
+      - GJAHR
+      - BELNR
+      - BUZEI
+      - BUDAT
+      - BLDAT
+      - BLART
+      - XBLNR
+      - SGTXT
+      - HKONT
+      - WRBTR
+      - WAERS
+      - DMBTR
+      - REBZG
+      - ZTERM
+      - ZFBDT
+      - ZBD1T
+      - ZBD2T
+      - ZBD3T
+      business_purpose: Vendor open line items filtered by posting date range (BUDAT) and company code (BUKRS). Collects vendor
+        keys (LIFNR) for master lookup.
+    - table_name: BSAK
+      description: 'Accounting: Secondary Index for Vendors (Cleared Items)'
+      sap_system: ECC
+      role: Accounts Payable Cleared Items (Pass 2)
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_fbl1n_bsak
+      source_scripts:
+      - ECC/(4) FINANCE/sap_fbl1n_claude_postgres.py
+      key_fields_extracted:
+      - BUKRS
+      - LIFNR
+      - UMSKS
+      - UMSKZ
+      - AUGDT
+      - AUGBL
+      - ZUONR
+      - GJAHR
+      - BELNR
+      - BUZEI
+      - BUDAT
+      - BLDAT
+      - BLART
+      - XBLNR
+      - SGTXT
+      - HKONT
+      - WRBTR
+      - WAERS
+      - DMBTR
+      - REBZG
+      - ZTERM
+      - ZFBDT
+      - ZBD1T
+      - ZBD2T
+      - ZBD3T
+      business_purpose: Vendor cleared line items containing clearing date (AUGDT) and clearing document number (AUGBL).
+    - table_name: BSIS
+      description: 'Accounting: Secondary Index for G/L Accounts (Open Items)'
+      sap_system: ECC
+      role: General Ledger Open Items (Pass 1 / Anchor)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_fbl3n_bsis
+      source_scripts:
+      - ECC/(4) FINANCE/sap_fbl3n_290626.py
+      key_fields_extracted:
+      - BUKRS
+      - HKONT
+      - AUGDT
+      - AUGBL
+      - ZUONR
+      - GJAHR
+      - BELNR
+      - BUZEI
+      - BUDAT
+      - BLDAT
+      - BLART
+      - BSCHL
+      - SHKZG
+      - GSBER
+      - DMBTR
+      - WRBTR
+      - WAERS
+      - ZFBDT
+      - SGTXT
+      - KOSTL
+      - PRCTR
+      - XBLNR
+      - MONAT
+      business_purpose: Open G/L accounting line items filtered by posting date range (BUDAT) and company code (BUKRS). Collects
+        company code keys.
+    - table_name: BSAS
+      description: 'Accounting: Secondary Index for G/L Accounts (Cleared Items)'
+      sap_system: ECC
+      role: General Ledger Cleared Items (Pass 2)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_fbl3n_bsas
+      source_scripts:
+      - ECC/(4) FINANCE/sap_fbl3n_290626.py
+      key_fields_extracted:
+      - BUKRS
+      - HKONT
+      - AUGDT
+      - AUGBL
+      - ZUONR
+      - GJAHR
+      - BELNR
+      - BUZEI
+      - BUDAT
+      - BLDAT
+      - BLART
+      - BSCHL
+      - SHKZG
+      - GSBER
+      - DMBTR
+      - WRBTR
+      - WAERS
+      - ZFBDT
+      - SGTXT
+      - KOSTL
+      - PRCTR
+      - XBLNR
+      - MONAT
+      business_purpose: Cleared G/L accounting transactions with clearing dates and matching clearing accounting documents.
+    - table_name: BSID
+      description: 'Accounting: Secondary Index for Customers (Open Items)'
+      sap_system: ECC
+      role: Accounts Receivable Open Items (Pass 1)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_fbl5n_bsid
+      source_scripts:
+      - ECC/(4) FINANCE/sap_fbl5n_postgres_new_v2.py
+      key_fields_extracted:
+      - BUKRS
+      - KUNNR
+      - UMSKS
+      - UMSKZ
+      - AUGDT
+      - AUGBL
+      - ZUONR
+      - GJAHR
+      - BELNR
+      - BUZEI
+      - BUDAT
+      - BLDAT
+      - BLART
+      - BSCHL
+      - SHKZG
+      - GSBER
+      - MWSKZ
+      - DMBTR
+      - WRBTR
+      - WAERS
+      - ZTERM
+      - ZBD3T
+      - ZFBDT
+      - ZLSCH
+      - ZLSPR
+      - SGTXT
+      - XBLNR
+      - REBZG
+      - REBZJ
+      - VBELN
+      - HKONT
+      business_purpose: Customer open accounting items filtered by posting date range (BUDAT) and company code (BUKRS). Collects
+        customer keys (KUNNR).
+    - table_name: BSAD
+      description: 'Accounting: Secondary Index for Customers (Cleared Items)'
+      sap_system: ECC
+      role: Accounts Receivable Cleared Items (Pass 2)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_fbl5n_bsad
+      source_scripts:
+      - ECC/(4) FINANCE/sap_fbl5n_postgres_new_v2.py
+      key_fields_extracted:
+      - BUKRS
+      - KUNNR
+      - UMSKS
+      - UMSKZ
+      - AUGDT
+      - AUGBL
+      - ZUONR
+      - GJAHR
+      - BELNR
+      - BUZEI
+      - BUDAT
+      - BLDAT
+      - BLART
+      - BSCHL
+      - SHKZG
+      - GSBER
+      - MWSKZ
+      - DMBTR
+      - WRBTR
+      - WAERS
+      - ZTERM
+      - ZBD3T
+      - ZFBDT
+      - ZLSCH
+      - ZLSPR
+      - SGTXT
+      - XBLNR
+      - REBZG
+      - REBZJ
+      - VBELN
+      - HKONT
+      business_purpose: Customer cleared accounting items carrying clearing dates and clearing document IDs.
+    - table_name: LFA1
+      description: Vendor Master General Data
+      sap_system: ECC
+      role: Vendor Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_fbl1n_lfa1
+      source_scripts:
+      - ECC/(4) FINANCE/sap_fbl1n_claude_postgres.py
+      key_fields_extracted:
+      - LIFNR
+      - NAME1
+      - NAME2
+      - ORT01
+      - LAND1
+      - REGIO
+      business_purpose: Resolves vendor account numbers from BSIK/BSAK into vendor business names and address.
+    - table_name: KNA1
+      description: Customer Master General Data
+      sap_system: ECC
+      role: Customer Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_fbl5n_kna1
+      source_scripts:
+      - ECC/(4) FINANCE/sap_fbl5n_postgres_new_v2.py
+      key_fields_extracted:
+      - KUNNR
+      - NAME1
+      - NAME2
+      - ORT01
+      - LAND1
+      - REGIO
+      business_purpose: Resolves customer account numbers from BSID/BSAD into customer business names and geographic data.
+    - table_name: T001
+      description: Company Codes
+      sap_system: ECC
+      role: Organization Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_fbl3n_t001
+      source_scripts:
+      - ECC/(4) FINANCE/sap_fbl3n_290626.py
+      key_fields_extracted:
+      - BUKRS
+      - BUTXT
+      - WAERS
+      business_purpose: Company code description and local base currency definition for G/L line items.
+    - table_name: TCURX
+      description: Decimal Places in Currencies
+      sap_system: ECC
+      role: Currency Decimal Normalization
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_fbl5n_tcurx
+      source_scripts:
+      - ECC/(4) FINANCE/sap_fbl5n_postgres_new_v2.py
+      key_fields_extracted:
+      - CURRKEY
+      - CURRDEC
+      business_purpose: Handles non-standard currencies with 0 or 3 decimal digits (e.g. BHD, JPY, KWD) to fix SAP 2-decimal
+        storage shifts.
+  production_planning_and_plant_maintenance:
+    module_code: PP-PM
+    module_name: Production Planning & Plant Maintenance
+    description: Extraction of maintenance orders (IW38/IW39), equipment register (IH08), notifications (IW29), production
+      orders (COOIS), operation lead times (MCP1), plant hierarchy, and S/4HANA production logs (ZPRODR).
+    source_directories:
+    - ECC/(5) PRODUCTION & MAINTENANCE
+    - HANA/(5) PRODUCTION & MAINTENANCE
+    pipelines:
+    - name: IH08 Equipment Register Extractor
+      script: (5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      tcode_equivalent: IH08 / IE08
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    - name: IW39 Maintenance Orders Extractor
+      script: (5) PRODUCTION & MAINTENANCE/IW39_Maintenance_Orders.py / sap_iw39_claude.py / sap_IW38_claude.py
+      tcode_equivalent: IW39 / IW38
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+    - name: IW29 Plant Maintenance Notifications Extractor
+      script: (5) PRODUCTION & MAINTENANCE/sap_pm_iw29_ecc_postgres.py
+      tcode_equivalent: IW29 / IW28
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+    - name: COOIS Production Order Information System
+      script: (5) PRODUCTION & MAINTENANCE/sap_COOIS_Claude.py
+      tcode_equivalent: COOIS
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    - name: MCP1 Production Operations & Lead Times Extractor
+      script: (5) PRODUCTION & MAINTENANCE/MCP1_Production_Operations.py / sap_mcp1_claude.py / sap_mcp1_claude_v2.py
+      tcode_equivalent: MCP1
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    - name: Integrated Plant Hierarchy Extractor
+      script: (5) PRODUCTION & MAINTENANCE/sap_PM_plant_hierarchy.py
+      tcode_equivalent: Cross-module MM/PM Hierarchy
+      rfc_methods:
+      - RFC_READ_TABLE
+    - name: ZPRODR Production Report Extractor
+      script: (5) PRODUCTION & MAINTENANCE/zprodr_production.py
+      tcode_equivalent: ZPRODR (S/4HANA)
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+    tables:
+    - table_name: EQUI
+      description: Equipment Master Data
+      sap_system: Both (ECC & HANA)
+      role: Core Master Table (Pass 2)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_ih08_equi / stg_sap_hierarchy_equi
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_PM_plant_hierarchy.py
+      key_fields_extracted:
+      - EQUNR
+      - EQTYP
+      - HERST
+      - HERLD
+      - TYPBZ
+      - GROES
+      - BAUJJ
+      - OBJNR
+      - WERK
+      - LAGER
+      business_purpose: Equipment identity, model, manufacturer, construction year, physical dimensions, home plant, and object
+        number (OBJNR) for status lookup.
+    - table_name: EQUZ
+      description: Equipment Time Segment
+      sap_system: Both (ECC & HANA)
+      role: Anchor Table for Equipment Register (Pass 1)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_ih08_equz / stg_sap_hierarchy_equz
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_PM_plant_hierarchy.py
+      key_fields_extracted:
+      - EQUNR
+      - DATBI
+      - EQUZR
+      - ILOAN
+      - IWERK
+      - INGRP
+      business_purpose: 'Anchor for IH08: filters by maintenance planning plant (IWERK) and active validity (DATBI=''99991231'').
+        Collects equipment numbers and location pointers (ILOAN).'
+    - table_name: ILOA
+      description: PM Location and Account Assignment
+      sap_system: Both (ECC & HANA)
+      role: Location & Cost Allocation Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_ih08_iloa / stg_sap_iw39_iloa / stg_sap_iw29_iloa / stg_sap_hierarchy_iloa
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_IW38_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_iw39_claude.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IW39_Maintenance_Orders.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_pm_iw29_ecc_postgres.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_PM_plant_hierarchy.py
+      key_fields_extracted:
+      - ILOAN
+      - TPLNR
+      - SWERK
+      - STORT
+      - BEBER
+      - KOSTL
+      - BUKRS
+      - GSBER
+      - KOKRS
+      - AUFNR
+      - DAUFN
+      business_purpose: Resolves functional location (TPLNR), plant section (BEBER), room/location (STORT), and maintenance
+        settlement cost center.
+    - table_name: EQKT
+      description: Equipment Short Texts
+      sap_system: Both (ECC & HANA)
+      role: Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_ih08_eqkt / stg_sap_iw39_eqkt / stg_sap_iw29_eqkt
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_IW38_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_iw39_claude.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IW39_Maintenance_Orders.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_pm_iw29_ecc_postgres.py
+      key_fields_extracted:
+      - EQUNR
+      - SPRAS
+      - EQKTX
+      business_purpose: Equipment description text (EQKTX) filtered by language SPRAS='E'.
+    - table_name: IFLOTX
+      description: Functional Location Descriptions
+      sap_system: Both (ECC & HANA)
+      role: Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_ih08_iflotx / stg_sap_iw39_iflotx
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_IW38_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_iw39_claude.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IW39_Maintenance_Orders.py
+      key_fields_extracted:
+      - TPLNR
+      - SPRAS
+      - PLTXT
+      business_purpose: Functional location description text (PLTXT) in language 'E'.
+    - table_name: S070
+      description: PMIS Breakdown Statistics
+      sap_system: Both (ECC & HANA)
+      role: KPI & Reliability Statistics Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_ih08_s070
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      key_fields_extracted:
+      - EQUNR
+      - SPTAG
+      - ANZAZ
+      - DAUER
+      - BZTME
+      business_purpose: Aggregated breakdown metrics for Mean Time To Repair (MTTR), Mean Time Between Failures (MTBF), and
+        downtime hours per equipment.
+    - table_name: QMEL
+      description: Quality / PM Notification Header
+      sap_system: ECC
+      role: Notification Anchor Table (Pass 1)
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_iw29_qmel
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_pm_iw29_ecc_postgres.py
+      key_fields_extracted:
+      - QMNUM
+      - QMART
+      - QMTXT
+      - ERNAM
+      - ERZEIT
+      - ERDAT
+      - QMDAT
+      - AUFNR
+      - OBJNR
+      - PRIOK
+      - ARTPR
+      - STRMN
+      - STRUR
+      - LTRMN
+      - LTRUR
+      - MZEIT
+      - QMDAB
+      - QMZAB
+      - AENAM
+      - AEDAT
+      - AEZEIT
+      - PHASE
+      - ESTIMATED_COSTS
+      business_purpose: Notification anchor table filtered by notification date range (QMDAT). Collects object numbers (OBJNR),
+        notification IDs (QMNUM), and work orders (AUFNR).
+    - table_name: QMIH
+      description: Maintenance Notification Header Extension
+      sap_system: ECC
+      role: PM Notification Details (Pass 1B)
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_iw29_qmih
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_pm_iw29_ecc_postgres.py
+      key_fields_extracted:
+      - QMNUM
+      - IWERK
+      - INGRP
+      - EQUNR
+      - ILOAN
+      - MSAUS
+      - AUSVN
+      - AUZTV
+      - AUSBS
+      - AUZTB
+      - AUSZT
+      - MAUEH
+      - BTPLN
+      - BEQUI
+      - ILART
+      - WARPL
+      business_purpose: 'PM-specific breakdown fields: breakdown indicator (MSAUS), malfunction start/end date & time, duration
+        (AUSZT), planning plant (IWERK), and equipment code.'
+    - table_name: QMFE
+      description: Notification Items (Defects / Root Causes)
+      sap_system: ECC
+      role: Defect Items Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_iw29_qmfe
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_pm_iw29_ecc_postgres.py
+      key_fields_extracted:
+      - QMNUM
+      - FENUM
+      - FEGRP
+      - FECOD
+      - FETXT
+      - FEQKLAS
+      business_purpose: Captures fault codes, root cause codes (FECOD), defect code groups (FEGRP), and defect classes.
+    - table_name: AUFK
+      description: Order Master Data
+      sap_system: Both (ECC & HANA)
+      role: Order Master Header (Anchor for IW38/39, COOIS, MCP1)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_iw39_aufk / stg_sap_coois_aufk / stg_sap_mcp1_aufk
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_IW38_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_iw39_claude.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IW39_Maintenance_Orders.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_COOIS_Claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude_v2.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/MCP1_Production_Operations.py
+      key_fields_extracted:
+      - AUFNR
+      - AUART
+      - AUTYP
+      - KTEXT
+      - ERNAM
+      - ERDAT
+      - AENAM
+      - AEDAT
+      - WERKS
+      - WAERS
+      - OBJNR
+      - PRCTR
+      - BUKRS
+      - KOSTL
+      business_purpose: Universal order header anchor filtered by order creation date (ERDAT) and plant (WERKS). Covers PM
+        orders (AUTYP=30) and Production orders (AUTYP=10).
+    - table_name: AFIH
+      description: Maintenance Order Header Extension
+      sap_system: Both (ECC & HANA)
+      role: PM Order Details (Pass 2)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_iw39_afih
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_IW38_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_iw39_claude.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IW39_Maintenance_Orders.py
+      key_fields_extracted:
+      - AUFNR
+      - EQUNR
+      - ILOAN
+      - IWERK
+      - INGPR
+      - WARPL
+      - PRIOK
+      - ILART
+      - QMNUM
+      - ANLZU
+      - IPHAS
+      business_purpose: Links maintenance orders to equipment (EQUNR), location (ILOAN), planner group (INGPR), maintenance
+        plan (WARPL), and origin notification (QMNUM).
+    - table_name: AFKO
+      description: Order Header Scheduling Data
+      sap_system: Both (ECC & HANA)
+      role: Order Dates & Routing Pointer
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_iw39_afko / stg_sap_coois_afko / stg_sap_mcp1_afko
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_IW38_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_iw39_claude.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IW39_Maintenance_Orders.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_COOIS_Claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude_v2.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/MCP1_Production_Operations.py
+      key_fields_extracted:
+      - AUFNR
+      - GLTRS
+      - GETRI
+      - GLTRP
+      - GSTRP
+      - FTRMS
+      - GLUZP
+      - GSUZP
+      - AUFPL
+      business_purpose: Basic start date (GSTRP), basic finish date (GLTRP), scheduled dates, and the routing task list number
+        (AUFPL).
+    - table_name: AFPO
+      description: Order Item Data (Production Orders)
+      sap_system: Both (ECC & HANA)
+      role: Order Product & Output Item (Pass 3)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_coois_afpo / stg_sap_zprodr_afpo
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_COOIS_Claude.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/zprodr_production.py
+      key_fields_extracted:
+      - AUFNR
+      - POSNR
+      - MATNR
+      - WERKS
+      - PWERK
+      - DAUAT
+      - PSMNG
+      - WEMNG
+      - AMEIN
+      - MEINS
+      - CHARG
+      - LTRMI
+      business_purpose: Material produced (MATNR), planned production target quantity (PSMNG), confirmed delivered quantity
+        (WEMNG), and batch number.
+    - table_name: AFVC
+      description: Order Operation / Activity
+      sap_system: Both (ECC & HANA)
+      role: Operation Master Data (Pass 3)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mcp1_afvc
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude_v2.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/MCP1_Production_Operations.py
+      key_fields_extracted:
+      - AUFPL
+      - APLZL
+      - VORNR
+      - STEUS
+      - ARBID
+      - LTXA1
+      business_purpose: 'Routing operations: operation number (VORNR), operation short text (LTXA1), and work center object
+        reference (ARBID).'
+    - table_name: AFVV
+      description: Standard Values / Planned Operation Quantities & Durations
+      sap_system: Both (ECC & HANA)
+      role: Planned Lead Times (Pass 4)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mcp1_afvv
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude_v2.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/MCP1_Production_Operations.py
+      key_fields_extracted:
+      - AUFPL
+      - APLZL
+      - BMEIN
+      - VGW01
+      - VGE01
+      - VGW02
+      - VGE02
+      - VGW03
+      - VGE03
+      - RUEST
+      - RUEZE
+      - BEARZ
+      - BEAZE
+      - LIEGZ
+      - LIEZE
+      - TRANZ
+      - TRAZE
+      business_purpose: 'Planned lead times: setup time (RUEST), processing time (BEARZ), wait/queue time (LIEGZ), and move/transit
+        time (TRANZ).'
+    - table_name: AFRU
+      description: Order Confirmations (Actual Work & Durations)
+      sap_system: Both (ECC & HANA)
+      role: Actual Lead Times (Pass 5)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mcp1_afru
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude_v2.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/MCP1_Production_Operations.py
+      key_fields_extracted:
+      - RUECK
+      - RMZHL
+      - AUFPL
+      - APLZL
+      - VORNR
+      - BUDAT
+      - ISMNW
+      - ISMNU
+      - IDAUR
+      - IDAUE
+      - STOKZ
+      - STZHL
+      business_purpose: 'Actual confirmed lead times: confirmed work (ISMNW), actual operation duration (IDAUR), and confirmation
+        posting date (BUDAT).'
+    - table_name: CRHD
+      description: Work Center Header Data
+      sap_system: Both (ECC & HANA)
+      role: Work Center Dimension (Pass 6)
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_mcp1_crhd
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude_v2.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/MCP1_Production_Operations.py
+      key_fields_extracted:
+      - OBJID
+      - OBJTY
+      - ARBPL
+      - WERKS
+      - VERAN
+      business_purpose: Resolves work center internal ID (OBJID = AFVC.ARBID) into work center name (ARBPL) and work center
+        plant.
+    - table_name: JEST
+      description: Individual Object Status
+      sap_system: Both (ECC & HANA)
+      role: System Status Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_ih08_jest / stg_sap_iw39_jest / stg_sap_iw29_jest / stg_sap_coois_jest
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_IW38_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_iw39_claude.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IW39_Maintenance_Orders.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_pm_iw29_ecc_postgres.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_COOIS_Claude.py
+      key_fields_extracted:
+      - OBJNR
+      - STAT
+      - INACT
+      - CHGNR
+      business_purpose: Active statuses (INACT='') for orders, notifications, and equipment.
+    - table_name: TJ02T
+      description: System Status Texts
+      sap_system: Both (ECC & HANA)
+      role: Status Description Dimension
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_ih08_tj02t / stg_sap_iw39_tj02t / stg_sap_iw29_tj02t / stg_sap_coois_tj02t
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_IW38_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_iw39_claude.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IW39_Maintenance_Orders.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_pm_iw29_ecc_postgres.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_COOIS_Claude.py
+      key_fields_extracted:
+      - ISTAT
+      - SPRAS
+      - TXT04
+      - TXT30
+      business_purpose: 'Translates internal status codes (ISTAT) to 4-character codes (TXT04: CRTD, REL, TECO, CLSD, NOPR,
+        OSNO) and descriptions (TXT30).'
+    - table_name: PMCO
+      description: PM Cost Summary (Internal Costs per Order)
+      sap_system: Both (ECC & HANA)
+      role: Maintenance Actual Costs Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_iw39_pmco / stg_sap_iw29_pmco
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_IW38_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_iw39_claude.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IW39_Maintenance_Orders.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_pm_iw29_ecc_postgres.py
+      key_fields_extracted:
+      - OBJNR
+      - GJAHR
+      - WRTTP
+      - COCUR
+      - WRT01
+      - WRT02
+      - WRT03
+      - WRT04
+      - WRT05
+      - WRT06
+      - WRT07
+      - WRT08
+      - WRT09
+      - WRT10
+      - WRT11
+      - WRT12
+      - WRT13
+      - WRT14
+      - WRT15
+      - WRT16
+      business_purpose: Extracts maintenance actual costs (WRTTP='04') summed across all monthly periods WRT01..WRT16.
+    - table_name: T024I
+      description: Maintenance Planner Groups
+      sap_system: ECC
+      role: Master Dimension Table
+      extraction_method: RFC_READ_TABLE
+      target_staging_table: stg_sap_hierarchy_t024i
+      source_scripts:
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_PM_plant_hierarchy.py
+      key_fields_extracted:
+      - IWERK
+      - INGRP
+      - INNAM
+      business_purpose: Maps maintenance planning plant and planner group to planner group name (INNAM).
+    - table_name: T024F
+      description: Production Scheduler Texts
+      sap_system: HANA
+      role: Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_zprodr_t024f
+      source_scripts:
+      - HANA/(5) PRODUCTION & MAINTENANCE/zprodr_production.py
+      key_fields_extracted:
+      - WERKS
+      - FEVOR
+      - TXT
+      business_purpose: Resolves production scheduler / division code (FEVOR) to description (TXT) for plant.
+    - table_name: MATDOC
+      description: Universal Material Document (S/4HANA)
+      sap_system: HANA (S/4HANA)
+      role: Anchor Table for Production Tracking (ZPRODR)
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_zprodr_matdoc
+      source_scripts:
+      - HANA/(5) PRODUCTION & MAINTENANCE/zprodr_production.py
+      key_fields_extracted:
+      - MBLNR
+      - MJAHR
+      - ZEILE
+      - BUDAT
+      - WERKS
+      - MATNR
+      - BWART
+      - AUFNR
+      - MENGE
+      - MEINS
+      - CANCELLED
+      business_purpose: 'Universal material document table in S/4HANA: filtered for goods receipts (BWART=''101'') on production
+        orders to calculate shift and daily production output.'
+    - table_name: MARC
+      description: Plant Data for Material
+      sap_system: HANA
+      role: Plant Material Master Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_zprodr_marc
+      source_scripts:
+      - HANA/(5) PRODUCTION & MAINTENANCE/zprodr_production.py
+      key_fields_extracted:
+      - MATNR
+      - WERKS
+      - FEVOR
+      business_purpose: Fetches production division / scheduler code (FEVOR) per plant.
+    - table_name: MVKE
+      description: Sales Data for Material
+      sap_system: HANA
+      role: Material Sales Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_zprodr_mvke
+      source_scripts:
+      - HANA/(5) PRODUCTION & MAINTENANCE/zprodr_production.py
+      key_fields_extracted:
+      - MATNR
+      - VKORG
+      - VTWEG
+      - MVGR1
+      - MVGR2
+      - MVGR3
+      - MVGR4
+      - MVGR5
+      business_purpose: Material group classifications 1 through 5 (MVGR1..MVGR5) for sales org and distribution channel.
+    - table_name: TVM1T_TO_TVM5T
+      description: Material Group 1-5 Descriptions (TVM1T, TVM2T, TVM3T, TVM4T, TVM5T)
+      sap_system: HANA
+      role: Classification Text Tables
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_zprodr_tvm1t .. tvm5t
+      source_scripts:
+      - HANA/(5) PRODUCTION & MAINTENANCE/zprodr_production.py
+      key_fields_extracted:
+      - MVGR1..5
+      - SPRAS
+      - BEZEI
+      business_purpose: Text descriptions (BEZEI) for material classification groups 1 to 5.
+    - table_name: ZCUSTOM_TAB
+      description: Custom Production Quality & Shade Mapping Table
+      sap_system: HANA
+      role: Custom Production Mapping Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_zprodr_zcustom_tab
+      source_scripts:
+      - HANA/(5) PRODUCTION & MAINTENANCE/zprodr_production.py
+      key_fields_extracted:
+      - MATNR
+      - ZQLTY_SORT
+      - ZDESIGN_NO
+      - ZSHADE_NO
+      - TMG_NAME
+      business_purpose: Maps material codes to quality sorts, shade numbers, and points to the dynamic Table Maintenance Generator
+        table (TMG_NAME).
+    - table_name: DYNAMIC_TMG_TABLES
+      description: Dynamic Table Maintenance Generator Tables (<TMG_NAME>)
+      sap_system: HANA
+      role: Dynamic Custom Master Table
+      extraction_method: BBP_RFC_READ_TABLE (Dynamically called with DD03L column validation)
+      target_staging_table: stg_sap_zprodr_<tmg_name>
+      source_scripts:
+      - HANA/(5) PRODUCTION & MAINTENANCE/zprodr_production.py
+      key_fields_extracted:
+      - ZQLTY_SORT
+      - ZQLTY_SORTD
+      - ZDESIGN_NO
+      - ZDESIGN_NOD
+      - ZSHADE_NO
+      - ZSHADE_NOD
+      business_purpose: Client-specific master maintenance tables defined in ZCUSTOM_TAB-TMG_NAME providing final quality
+        names and shade descriptions.
+  master_data_and_cross_application:
+    module_code: MASTERS
+    module_name: Master Data & Cross-Application
+    description: Standard dimensions for customers, vendors, materials, branch/company hierarchy, locations, currencies, and
+      fiscal years.
+    source_directories:
+    - ECC/MASTERS
+    - HANA/MASTERS
+    pipelines:
+    - name: Branch Master Extractor
+      script: MASTERS/sap_branch_master.py
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    - name: Company Master Extractor
+      script: MASTERS/sap_company_master.py
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    - name: Currency Master Extractor
+      script: MASTERS/sap_currency_master.py
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    - name: Customer Master Extractor
+      script: MASTERS/sap_customer_master.py
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    - name: Financial Year Master Extractor
+      script: MASTERS/sap_financial_year_master.py
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    - name: Location Master Extractor
+      script: MASTERS/sap_location_master.py
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    - name: Material Master Extractor
+      script: MASTERS/sap_material_master.py / sap_material_master_fixed.py
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+    - name: Vendor Master Extractor
+      script: MASTERS/sap_vendor_master.py
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    tables:
+    - table_name: T001
+      description: Company Codes
+      sap_system: Both (ECC & HANA)
+      role: Primary Enterprise Hierarchy Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_company_master_t001
+      source_scripts:
+      - ECC/MASTERS/sap_company_master.py
+      - HANA/MASTERS/sap_company_master.py
+      - ECC/MASTERS/sap_branch_master.py
+      - HANA/MASTERS/sap_branch_master.py
+      - ECC/MASTERS/sap_location_master.py
+      - HANA/MASTERS/sap_location_master.py
+      - ECC/MASTERS/sap_currency_master.py
+      - HANA/MASTERS/sap_currency_master.py
+      - ECC/MASTERS/sap_financial_year_master.py
+      - HANA/MASTERS/sap_financial_year_master.py
+      key_fields_extracted:
+      - BUKRS
+      - BUTXT
+      - ORT01
+      - LAND1
+      - WAERS
+      - SPRAS
+      - KTOPL
+      - PERIV
+      - RCOMP
+      business_purpose: Company code master defining company names, base currency, chart of accounts, fiscal year variant,
+        and global company link.
+    - table_name: T001W
+      description: Plants / Branches
+      sap_system: Both (ECC & HANA)
+      role: Plant Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_branch_master_t001w
+      source_scripts:
+      - ECC/MASTERS/sap_branch_master.py
+      - HANA/MASTERS/sap_branch_master.py
+      - ECC/MASTERS/sap_location_master.py
+      - HANA/MASTERS/sap_location_master.py
+      key_fields_extracted:
+      - WERKS
+      - NAME1
+      - BWKEY
+      - KUNNR
+      - LIFNR
+      - FABKL
+      - NAME2
+      - STRAS
+      - PFACH
+      - PSTLZ
+      - ORT01
+      - EKORG
+      - VKORG
+      - ADRNR
+      business_purpose: Plants and physical branches with address keys, sales/purchasing organization bindings, and valuation
+        areas.
+    - table_name: T001K
+      description: Valuation Area
+      sap_system: Both (ECC & HANA)
+      role: Valuation Hierarchy Mapping
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_branch_master_t001k
+      source_scripts:
+      - ECC/MASTERS/sap_branch_master.py
+      - HANA/MASTERS/sap_branch_master.py
+      - ECC/MASTERS/sap_location_master.py
+      - HANA/MASTERS/sap_location_master.py
+      key_fields_extracted:
+      - BWKEY
+      - BUKRS
+      - BWMOD
+      - XBKNG
+      - MLBWA
+      business_purpose: Links plant valuation area (BWKEY) to legal company code (BUKRS).
+    - table_name: T001L
+      description: Storage Locations
+      sap_system: Both (ECC & HANA)
+      role: Storage Location Dimension
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_location_master_t001l
+      source_scripts:
+      - ECC/MASTERS/sap_location_master.py
+      - HANA/MASTERS/sap_location_master.py
+      key_fields_extracted:
+      - WERKS
+      - LGORT
+      - LGOBE
+      - SPART
+      - XLONG
+      - VKORG
+      - VTWEG
+      business_purpose: Physical warehouse and storage location codes and descriptions per plant.
+    - table_name: T880
+      description: Global Company Codes
+      sap_system: Both (ECC & HANA)
+      role: Corporate Group Entity Dimension
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_company_master_t880
+      source_scripts:
+      - ECC/MASTERS/sap_company_master.py
+      - HANA/MASTERS/sap_company_master.py
+      - ECC/MASTERS/sap_branch_master.py
+      - HANA/MASTERS/sap_branch_master.py
+      - ECC/MASTERS/sap_location_master.py
+      - HANA/MASTERS/sap_location_master.py
+      key_fields_extracted:
+      - RCOMP
+      - NAME1
+      - CNTRY
+      - CURR
+      - STRET
+      - POBOX
+      - PSTLC
+      - CITY
+      - LANGU
+      business_purpose: Corporate group enterprise entities (RCOMP) representing global consolidation units.
+    - table_name: ADRC
+      description: Addresses (Business Address Services)
+      sap_system: Both (ECC & HANA)
+      role: Central Address Repository
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_location_master_adrc
+      source_scripts:
+      - ECC/MASTERS/sap_location_master.py
+      - HANA/MASTERS/sap_location_master.py
+      key_fields_extracted:
+      - ADDRNUMBER
+      - DATE_FROM
+      - NATION
+      - NAME1
+      - NAME2
+      - CITY1
+      - POST_CODE1
+      - STREET
+      - HOUSE_NUM1
+      - COUNTRY
+      - REGION
+      business_purpose: Central Address Services storing street address, postal codes, and city per address number (ADDRNUMBER
+        / ADRNR).
+    - table_name: TCURC
+      description: Currency Codes
+      sap_system: Both (ECC & HANA)
+      role: Currency Master Dimension
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_currency_master_tcurc
+      source_scripts:
+      - ECC/MASTERS/sap_currency_master.py
+      - HANA/MASTERS/sap_currency_master.py
+      key_fields_extracted:
+      - WAERS
+      - ISOCD
+      - ALTWR
+      business_purpose: System currency codes mapped to standard ISO 4217 currency abbreviations.
+    - table_name: TCURF
+      description: Conversion Factors for Currency Translation
+      sap_system: Both (ECC & HANA)
+      role: Exchange Rate Ratio Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_currency_master_tcurf
+      source_scripts:
+      - ECC/MASTERS/sap_currency_master.py
+      - HANA/MASTERS/sap_currency_master.py
+      key_fields_extracted:
+      - KURST
+      - FCURR
+      - TCURR
+      - GDATU
+      - FFACT
+      - TFACT
+      business_purpose: Currency exchange conversion ratios (FFACT / TFACT) for currency pairs.
+    - table_name: TCURT
+      description: Currency Name Texts
+      sap_system: Both (ECC & HANA)
+      role: Currency Description Dimension
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_currency_master_tcurt
+      source_scripts:
+      - ECC/MASTERS/sap_currency_master.py
+      - HANA/MASTERS/sap_currency_master.py
+      key_fields_extracted:
+      - SPRAS
+      - WAERS
+      - LTEXT
+      - KTEXT
+      business_purpose: Currency short and long names in English (SPRAS='E').
+    - table_name: TCURX
+      description: Decimal Places in Currencies
+      sap_system: Both (ECC & HANA)
+      role: Currency Decimal Rules
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_currency_master_tcurx / stg_sap_mm_tcurx
+      source_scripts:
+      - ECC/MASTERS/sap_currency_master.py
+      - HANA/MASTERS/sap_currency_master.py
+      - ECC/MASTERS/sap_material_master.py
+      - HANA/MASTERS/sap_material_master_fixed.py
+      key_fields_extracted:
+      - CURRKEY
+      - CURRDEC
+      business_purpose: Decimal precision rules for currencies that do not follow standard 2 decimal places.
+    - table_name: TCURM
+      description: Currency Translation Customizing
+      sap_system: HANA
+      role: Currency Customizing Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_mm_tcurm
+      source_scripts:
+      - HANA/MASTERS/sap_material_master_fixed.py
+      key_fields_extracted:
+      - MANDT
+      business_purpose: Customizing settings for currency valuation and translations.
+    - table_name: T009
+      description: Fiscal Year Variants
+      sap_system: Both (ECC & HANA)
+      role: Fiscal Calendar Dimension
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_financial_year_master_t009
+      source_scripts:
+      - ECC/MASTERS/sap_financial_year_master.py
+      - HANA/MASTERS/sap_financial_year_master.py
+      key_fields_extracted:
+      - PERIV
+      - ANZBP
+      - ANZSP
+      business_purpose: Defines fiscal calendar variant, number of active posting periods (ANZBP), and special periods (ANZSP).
+    - table_name: T009B
+      description: Fiscal Year Variant Period Texts/Specifications
+      sap_system: Both (ECC & HANA)
+      role: Fiscal Period Date Lookup
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_financial_year_master_t009b
+      source_scripts:
+      - ECC/MASTERS/sap_financial_year_master.py
+      - HANA/MASTERS/sap_financial_year_master.py
+      key_fields_extracted:
+      - PERIV
+      - BDATJ
+      - BUMON
+      - BUTAG
+      - POPER
+      - RELJR
+      business_purpose: Maps calendar months and days to fiscal year periods (POPER) and year displacement (RELJR).
+    - table_name: KNA1
+      description: Customer Master General Data
+      sap_system: Both (ECC & HANA)
+      role: Customer Master Core Entity
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_customer_master_kna1
+      source_scripts:
+      - ECC/MASTERS/sap_customer_master.py
+      - HANA/MASTERS/sap_customer_master.py
+      key_fields_extracted:
+      - KUNNR
+      - LAND1
+      - NAME1
+      - NAME2
+      - ORT01
+      - PSTLZ
+      - REGIO
+      - STRAS
+      - TELF1
+      - TELFX
+      - BRSCH
+      - KTOKD
+      - SPRAS
+      - STCEG
+      business_purpose: Core customer master database with names, addresses, tax registration numbers, and industry sector
+        codes.
+    - table_name: KNB1
+      description: 'Customer Master: Company Code Data'
+      sap_system: Both (ECC & HANA)
+      role: Customer Accounting Dimension
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_customer_master_knb1
+      source_scripts:
+      - ECC/MASTERS/sap_customer_master.py
+      - HANA/MASTERS/sap_customer_master.py
+      key_fields_extracted:
+      - KUNNR
+      - BUKRS
+      - PERNR
+      - ERDAT
+      - ERNAM
+      - AKONT
+      - ZTERM
+      - ZWELS
+      - XZVER
+      business_purpose: 'Customer financial account settings: reconciliation account (AKONT), payment terms (ZTERM), and payment
+        methods.'
+    - table_name: KNVV
+      description: 'Customer Master: Sales Area Data'
+      sap_system: Both (ECC & HANA)
+      role: Customer Sales Dimension
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_customer_master_knvv
+      source_scripts:
+      - ECC/MASTERS/sap_customer_master.py
+      - HANA/MASTERS/sap_customer_master.py
+      key_fields_extracted:
+      - KUNNR
+      - VKORG
+      - VTWEG
+      - SPART
+      - ERNAM
+      - ERDAT
+      - KDGRP
+      - BZIRK
+      - VKBUR
+      - VKGRP
+      - WAERS
+      - KALKS
+      - LPRIO
+      - VSBED
+      - INCO1
+      - INCO2
+      business_purpose: 'Sales organizational parameters: sales group (VKGRP), sales office (VKBUR), currency, incoterms,
+        and customer groups.'
+    - table_name: KNVP
+      description: 'Customer Master: Partner Functions'
+      sap_system: Both (ECC & HANA)
+      role: Customer Partner Assignment
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_customer_master_knvp
+      source_scripts:
+      - ECC/MASTERS/sap_customer_master.py
+      - HANA/MASTERS/sap_customer_master.py
+      key_fields_extracted:
+      - KUNNR
+      - VKORG
+      - VTWEG
+      - SPART
+      - PARVW
+      - PARZA
+      - KUNN2
+      - LIFNR
+      - PERNR
+      - PARNR
+      business_purpose: Assigns business partner relationships (sold-to, bill-to, payer, ship-to, sales representative) to
+        customer accounts.
+    - table_name: T005T
+      description: Country Names
+      sap_system: Both (ECC & HANA)
+      role: Geographic Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_customer_master_t005t
+      source_scripts:
+      - ECC/MASTERS/sap_customer_master.py
+      - HANA/MASTERS/sap_customer_master.py
+      key_fields_extracted:
+      - SPRAS
+      - LAND1
+      - LANDX
+      - NATIO
+      business_purpose: Full country names (LANDX) in English (SPRAS='E').
+    - table_name: T005U
+      description: 'Taxes: Region Descriptions (States / Provinces)'
+      sap_system: Both (ECC & HANA)
+      role: Geographic Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_customer_master_t005u
+      source_scripts:
+      - ECC/MASTERS/sap_customer_master.py
+      - HANA/MASTERS/sap_customer_master.py
+      key_fields_extracted:
+      - SPRAS
+      - LAND1
+      - BLAND
+      - BEZEI
+      business_purpose: Resolves region/state codes (BLAND) to official state/province descriptions (BEZEI).
+    - table_name: T016T
+      description: Industry Sector Descriptions
+      sap_system: Both (ECC & HANA)
+      role: Industry Classification Dimension
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_customer_master_t016t
+      source_scripts:
+      - ECC/MASTERS/sap_customer_master.py
+      - HANA/MASTERS/sap_customer_master.py
+      key_fields_extracted:
+      - SPRAS
+      - BRSCH
+      - BRTXT
+      business_purpose: Customer industry sector codes (BRSCH) translated to readable sector names (BRTXT).
+    - table_name: TVGRT
+      description: Sales Group Descriptions
+      sap_system: Both (ECC & HANA)
+      role: Sales Org Dimension
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_customer_master_tvgrt
+      source_scripts:
+      - ECC/MASTERS/sap_customer_master.py
+      - HANA/MASTERS/sap_customer_master.py
+      key_fields_extracted:
+      - SPRAS
+      - VKGRP
+      - BEZEI
+      business_purpose: Sales group descriptions (BEZEI) for sales teams.
+    - table_name: PA0002
+      description: 'HR Master Record: Infotype 0002 (Personal Data)'
+      sap_system: Both (ECC & HANA)
+      role: HR Master Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_customer_master_pa0002
+      source_scripts:
+      - ECC/MASTERS/sap_customer_master.py
+      - HANA/MASTERS/sap_customer_master.py
+      key_fields_extracted:
+      - PERNR
+      - SUBTY
+      - OBJPS
+      - SPRPS
+      - ENDDA
+      - BEGDA
+      - SEQNR
+      - VORNA
+      - NACHN
+      business_purpose: Resolves sales executive personnel numbers (PERNR) from customer partner functions (KNVP) into employee
+        names.
+    - table_name: LFA1
+      description: Vendor Master General Data
+      sap_system: Both (ECC & HANA)
+      role: Vendor Master Core Entity
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_vendor_master_lfa1
+      source_scripts:
+      - ECC/MASTERS/sap_vendor_master.py
+      - HANA/MASTERS/sap_vendor_master.py
+      key_fields_extracted:
+      - LIFNR
+      - LAND1
+      - NAME1
+      - NAME2
+      - ORT01
+      - PSTLZ
+      - REGIO
+      - STRAS
+      - TELF1
+      - TELFX
+      - KTOKK
+      - SPRAS
+      - STCEG
+      business_purpose: Core vendor master database with vendor registered names, address, tax registration number, and vendor
+        account group.
+    - table_name: LFB1
+      description: 'Vendor Master: Company Code Data'
+      sap_system: Both (ECC & HANA)
+      role: Vendor Accounting Dimension
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_vendor_master_lfb1
+      source_scripts:
+      - ECC/MASTERS/sap_vendor_master.py
+      - HANA/MASTERS/sap_vendor_master.py
+      key_fields_extracted:
+      - LIFNR
+      - BUKRS
+      - PERNR
+      - ERDAT
+      - ERNAM
+      - AKONT
+      - ZWELS
+      - ZTERM
+      - FDLEV
+      - ZLSPR
+      business_purpose: 'Vendor accounting details: reconciliation G/L account (AKONT), payment terms (ZTERM), payment method,
+        and payment block (ZLSPR).'
+    - table_name: LFBK
+      description: 'Vendor Master: Bank Details'
+      sap_system: Both (ECC & HANA)
+      role: Vendor Banking Dimension
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_vendor_master_lfbk
+      source_scripts:
+      - ECC/MASTERS/sap_vendor_master.py
+      - HANA/MASTERS/sap_vendor_master.py
+      key_fields_extracted:
+      - LIFNR
+      - BANKS
+      - BANKL
+      - BANKN
+      - BVTYP
+      - KOINH
+      business_purpose: 'Vendor banking coordinates: bank country (BANKS), bank branch key (BANKL), bank account number (BANKN),
+        and account holder name (KOINH).'
+    - table_name: T042Z
+      description: Payment Methods for Automatic Payments - Texts
+      sap_system: Both (ECC & HANA)
+      role: Payment Method Description Table
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: stg_sap_vendor_master_t042z
+      source_scripts:
+      - ECC/MASTERS/sap_vendor_master.py
+      - HANA/MASTERS/sap_vendor_master.py
+      key_fields_extracted:
+      - LAND1
+      - ZLSCH
+      - TEXT2
+      business_purpose: 'Payment method descriptions (TEXT2: Check, Bank Transfer, Wire) for vendor payments.'
+    - table_name: MARA
+      description: General Material Data
+      sap_system: Both (ECC & HANA)
+      role: Material Master Core Entity
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_mm_mara
+      source_scripts:
+      - ECC/MASTERS/sap_material_master.py
+      - HANA/MASTERS/sap_material_master_fixed.py
+      key_fields_extracted:
+      - MATNR
+      - ERSDA
+      - ERNAM
+      - LAEDA
+      - AENAM
+      - MTART
+      - MBRSH
+      - MATKL
+      - MEINS
+      - BRGEW
+      - NTGEW
+      - GEWEI
+      - VOLUM
+      - VOLEH
+      business_purpose: 'Global material definitions: material type (MTART), material group (MATKL), base UoM, weights, volume,
+        creation date, and change audit trail.'
+    - table_name: MAKT
+      description: Material Descriptions
+      sap_system: Both (ECC & HANA)
+      role: Material Description Dimension
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_mm_makt
+      source_scripts:
+      - ECC/MASTERS/sap_material_master.py
+      - HANA/MASTERS/sap_material_master_fixed.py
+      key_fields_extracted:
+      - MATNR
+      - SPRAS
+      - MAKTX
+      - MAKTG
+      business_purpose: Standard short text description (MAKTX) and uppercase description (MAKTG) in language 'E'.
+    - table_name: MARC
+      description: Plant Data for Material
+      sap_system: Both (ECC & HANA)
+      role: Material Plant Dimension
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_mm_marc
+      source_scripts:
+      - ECC/MASTERS/sap_material_master.py
+      - HANA/MASTERS/sap_material_master.py
+      - HANA/MASTERS/sap_material_master_fixed.py
+      key_fields_extracted:
+      - MATNR
+      - WERKS
+      - EKGRP
+      - MAABC
+      - DISMM
+      - DISPO
+      - PLIFZ
+      - PERKZ
+      - FEVOR
+      business_purpose: 'Plant-specific material parameters: purchasing group (EKGRP), ABC indicator (MAABC), MRP type (DISMM),
+        and production scheduler (FEVOR).'
+    - table_name: PGMI
+      description: Product Group Members / Planning
+      sap_system: Both (ECC & HANA)
+      role: Product Hierarchy Group Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_mm_pgmi
+      source_scripts:
+      - ECC/MASTERS/sap_material_master.py
+      - HANA/MASTERS/sap_material_master_fixed.py
+      key_fields_extracted:
+      - PRGRP
+      - WERKM
+      - NRMIT
+      - ANTEI
+      business_purpose: Product group assignment linking parent product group (PRGRP) to member materials (NRMIT) and percentage
+        share (ANTEI).
+    - table_name: T134T
+      description: Material Type Descriptions
+      sap_system: Both (ECC & HANA)
+      role: Classification Text Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_mm_t134t
+      source_scripts:
+      - ECC/MASTERS/sap_material_master.py
+      - HANA/MASTERS/sap_material_master_fixed.py
+      key_fields_extracted:
+      - SPRAS
+      - MTART
+      - MTBEZ
+      business_purpose: Material type descriptions (MTBEZ e.g. Raw Material, Finished Product, Trading Goods) in English.
+    - table_name: T023T
+      description: Material Group Descriptions
+      sap_system: Both (ECC & HANA)
+      role: Classification Text Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_mm_t023t
+      source_scripts:
+      - ECC/MASTERS/sap_material_master.py
+      - HANA/MASTERS/sap_material_master_fixed.py
+      key_fields_extracted:
+      - SPRAS
+      - MATKL
+      - WGBEZ
+      - WGBEZ60
+      business_purpose: Material group descriptions (WGBEZ) in English.
+    - table_name: T006A
+      description: Units of Measurement Texts
+      sap_system: Both (ECC & HANA)
+      role: UoM Text Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_mm_t006a
+      source_scripts:
+      - ECC/MASTERS/sap_material_master.py
+      - HANA/MASTERS/sap_material_master_fixed.py
+      key_fields_extracted:
+      - SPRAS
+      - MSEHI
+      - MSEH3
+      - MSEH6
+      - MSEHT
+      - MSEHL
+      business_purpose: 'Unit of measurement translation: internal representation (MSEHI) to commercial codes (MSEH3 e.g.
+        PC, KG, M) and descriptions.'
+    - table_name: MVKE
+      description: Sales Data for Material
+      sap_system: HANA
+      role: Material Sales Dimension Table
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_mm_mvke
+      source_scripts:
+      - HANA/MASTERS/sap_material_master_fixed.py
+      key_fields_extracted:
+      - MATNR
+      - VKORG
+      - VTWEG
+      - MVGR1
+      - MVGR2
+      - MVGR3
+      - MVGR4
+      - MVGR5
+      business_purpose: Material sales group attributes for commercial product analysis.
+    - table_name: TVM1T_TO_TVM5T
+      description: Material Group 1-5 Descriptions (TVM1T, TVM2T, TVM3T, TVM4T, TVM5T)
+      sap_system: HANA
+      role: Classification Text Tables
+      extraction_method: BBP_RFC_READ_TABLE
+      target_staging_table: stg_sap_mm_tvm1t .. tvm5t
+      source_scripts:
+      - HANA/MASTERS/sap_material_master_fixed.py
+      key_fields_extracted:
+      - MVGR1..5
+      - SPRAS
+      - BEZEI
+      business_purpose: Descriptions (BEZEI) for material sales pricing groups 1 through 5.
+  system_and_dictionary:
+    module_code: BASIS
+    module_name: System & ABAP Data Dictionary
+    description: ABAP data dictionary tables utilized programmatically across extractor engines to dynamically fetch column
+      definitions, field lengths, offsets, and data types before executing RFC data queries.
+    source_directories:
+    - ECC
+    - HANA
+    pipelines:
+    - name: Dynamic RFC Schema Resolution Engine
+      description: Pre-flight RFC metadata introspection utility embedded in every production extractor pipeline (e.g. read_table_columns,
+        _get_table_schema, _get_dd03l_columns).
+      rfc_methods:
+      - BBP_RFC_READ_TABLE
+      - RFC_READ_TABLE
+    tables:
+    - table_name: DD03L
+      description: Table Fields (ABAP Data Dictionary)
+      sap_system: Both (ECC & HANA)
+      role: Metadata Introspection Engine
+      extraction_method: BBP_RFC_READ_TABLE / RFC_READ_TABLE
+      target_staging_table: In-memory metadata cache (Used across all scripts)
+      source_scripts:
+      - ECC/(1) SALES/VA05_Sale_Orders.py
+      - HANA/(1) SALES/VA05_Sale_Orders.py
+      - ECC/(1) SALES/VF05N_Billing_Orders.py
+      - HANA/(1) SALES/VF05N_Billing_Orders.py
+      - ECC/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - HANA/(2) PURCHASE/ME2M_Purchase_Orders.py
+      - ECC/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - HANA/(2) PURCHASE/Purchase_Requisition_Orders.py
+      - ECC/(2) PURCHASE/Goods_in_Transit.py
+      - HANA/(2) PURCHASE/Goods_in_Transit.py
+      - ECC/(3) INVENTORY/MB52_Inventory_Data.py
+      - ECC/(3) INVENTORY/sap_mb51_updated_claude.py
+      - ECC/(3) INVENTORY/sap_mb52_test_150926.py
+      - ECC/(4) FINANCE/sap_fbl1n_claude_postgres.py
+      - ECC/(4) FINANCE/sap_fbl3n_290626.py
+      - ECC/(4) FINANCE/sap_fbl5n_postgres_new_v2.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IH08_Equipment_Register.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_COOIS_Claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_IW38_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_iw39_claude.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/IW39_Maintenance_Orders.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_pm_iw29_ecc_postgres.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude.py
+      - ECC/(5) PRODUCTION & MAINTENANCE/sap_mcp1_claude_v2.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/MCP1_Production_Operations.py
+      - HANA/(5) PRODUCTION & MAINTENANCE/zprodr_production.py
+      - ECC/MASTERS/*.py
+      - HANA/MASTERS/*.py
+      key_fields_extracted:
+      - TABNAME
+      - FIELDNAME
+      - POSITION
+      - KEYFLAG
+      - ROLLNAME
+      - CHECKTABLE
+      - INTTYPE
+      - INTLEN
+      - LENG
+      - DECIMALS
+      - DATATYPE
+      business_purpose: Queried dynamically to determine SAP table field layout, output byte widths, data types, and primary
+        keys before initiating BBP_RFC_READ_TABLE to eliminate buffer overflow (RFC buffer width <= 512 bytes limit).

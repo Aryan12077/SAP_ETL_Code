@@ -1,0 +1,27 @@
+*&---------------------------------------------------------------------*
+*&  Include           ZGR_REPORT_SEL
+*&---------------------------------------------------------------------*
+
+SELECTION-SCREEN BEGIN OF BLOCK B1 WITH FRAME TITLE TEXT-001.
+SELECT-OPTIONS: S_LIFNR  FOR EKKO-LIFNR,    " vendor
+                S_WERKS  FOR EKPO-WERKS,    " plant
+                S_BUDAT  FOR MKPF-BUDAT OBLIGATORY,    " GR Date
+                S_EBELN  FOR EKKO-EBELN,    " PO order
+                S_BSART  FOR EKKO-BSART, "PO DOC TYPE
+                S_MATNR  FOR MARA-MATNR," OBLIGATORY,    " material
+                S_MATKL  FOR EKPO-MATKL,    " mat. grp
+                S_MATSUB FOR ZMAT_SUPGROUP-MATSUPGROUP, "mat sub grp
+                S_MTART  FOR MARA-MTART,
+                S_CHARG FOR MSEG-CHARG.               " Added By Ramamohan on 30.08.2023
+SELECTION-SCREEN END OF BLOCK B1.
+
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR S_MATSUB-LOW.
+  PERFORM MATSUB CHANGING S_MATSUB-LOW.
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR S_MATSUB-HIGH.
+  PERFORM MATSUB CHANGING S_MATSUB-HIGH.
+
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR S_BSART-LOW.
+  PERFORM BSARTCAT CHANGING S_BSART-LOW.
+
+AT SELECTION-SCREEN ON VALUE-REQUEST FOR S_BSART-HIGH.
+  PERFORM BSARTCAT CHANGING S_BSART-HIGH.

@@ -1,0 +1,323 @@
+{
+  "clientId": "<client-id>",
+  "name": "COOIS Production Orders (HANA)",
+  "module": "Production & Maintenance",
+  "tcode": "COOIS",
+  "description": "Production order information system: order header, scheduling, items, status and texts for the BI production dashboards.",
+  "source": {
+    "connectionId": "<sap-connection-id>",
+    "systemType": "HANA"
+  },
+  "target": {
+    "connectionId": "<postgres-connection-id>",
+    "schema": "sap_stg_hana",
+    "tableNamePattern": "stg_sap_{prefix}_{table}",
+    "prefix": "coois",
+    "loadProcedure": "prc_load_sap_coois_operations_v2"
+  },
+  "selection": {
+    "unitType": "plant",
+    "units": [
+      "1102"
+    ],
+    "dateFrom": "2026-10-01",
+    "dateTo": "2026-10-31",
+    "language": "E",
+    "periodSplit": "fortnight"
+  },
+  "schedule": {
+    "frequency": "manual",
+    "time": "02:00"
+  },
+  "tables": [
+    {
+      "sapTable": "AUFK",
+      "description": "Order Master",
+      "metadataSource": "demo",
+      "selectedColumns": [
+        "AUFNR",
+        "AUART",
+        "AUTYP",
+        "WERKS",
+        "ERDAT",
+        "KTEXT",
+        "OBJNR",
+        "LOEKZ",
+        "PRCTR",
+        "KOSTL"
+      ],
+      "extractionOrder": 1,
+      "dependsOn": null,
+      "filters": [
+        {
+          "id": "f1",
+          "field": "WERKS",
+          "operator": "IN",
+          "param": "units"
+        },
+        {
+          "id": "f2",
+          "field": "AUTYP",
+          "operator": "IN",
+          "values": [
+            "10"
+          ]
+        },
+        {
+          "id": "f3",
+          "field": "ERDAT",
+          "operator": "GE",
+          "param": "dateFrom"
+        },
+        {
+          "id": "f4",
+          "field": "ERDAT",
+          "operator": "LE",
+          "param": "dateTo"
+        },
+        {
+          "id": "f5",
+          "field": "LOEKZ",
+          "operator": "EQ",
+          "values": [
+            ""
+          ]
+        }
+      ],
+      "loadType": "full",
+      "full": {
+        "mode": "truncate_reload"
+      },
+      "incremental": null,
+      "frequency": "pipeline",
+      "targetTable": "stg_sap_coois_aufk"
+    },
+    {
+      "sapTable": "AFKO",
+      "description": "Order Header Scheduling Data",
+      "metadataSource": "demo",
+      "selectedColumns": [
+        "AUFNR",
+        "GSTRP",
+        "GLTRP",
+        "GSTRS",
+        "GLTRS",
+        "GSTRI",
+        "GLTRI",
+        "GAMNG",
+        "GMEIN",
+        "FEVOR",
+        "PLGRP"
+      ],
+      "extractionOrder": 2,
+      "dependsOn": {
+        "parentTable": "AUFK",
+        "parentField": "AUFNR",
+        "childField": "AUFNR"
+      },
+      "filters": [],
+      "loadType": "full",
+      "full": {
+        "mode": "truncate_reload"
+      },
+      "incremental": null,
+      "frequency": "pipeline",
+      "targetTable": "stg_sap_coois_afko"
+    },
+    {
+      "sapTable": "AFPO",
+      "description": "Order Item (Material & Quantities)",
+      "metadataSource": "demo",
+      "selectedColumns": [
+        "AUFNR",
+        "POSNR",
+        "MATNR",
+        "PSMNG",
+        "WEMNG",
+        "MEINS",
+        "DWERK",
+        "LGORT",
+        "VERID",
+        "LTRMP",
+        "LTRMI",
+        "ELIKZ"
+      ],
+      "extractionOrder": 3,
+      "dependsOn": {
+        "parentTable": "AUFK",
+        "parentField": "AUFNR",
+        "childField": "AUFNR"
+      },
+      "filters": [],
+      "loadType": "full",
+      "full": {
+        "mode": "truncate_reload"
+      },
+      "incremental": null,
+      "frequency": "pipeline",
+      "targetTable": "stg_sap_coois_afpo"
+    },
+    {
+      "sapTable": "MAKT",
+      "description": "Material Descriptions",
+      "metadataSource": "demo",
+      "selectedColumns": [
+        "MATNR",
+        "SPRAS",
+        "MAKTX"
+      ],
+      "extractionOrder": 4,
+      "dependsOn": {
+        "parentTable": "AFPO",
+        "parentField": "MATNR",
+        "childField": "MATNR"
+      },
+      "filters": [
+        {
+          "id": "f6",
+          "field": "SPRAS",
+          "operator": "EQ",
+          "param": "language"
+        }
+      ],
+      "loadType": "full",
+      "full": {
+        "mode": "truncate_reload"
+      },
+      "incremental": null,
+      "frequency": "pipeline",
+      "targetTable": "stg_sap_coois_makt"
+    },
+    {
+      "sapTable": "JEST",
+      "description": "Order Status (Active)",
+      "metadataSource": "demo",
+      "selectedColumns": [
+        "OBJNR",
+        "STAT",
+        "INACT"
+      ],
+      "extractionOrder": 5,
+      "dependsOn": {
+        "parentTable": "AUFK",
+        "parentField": "OBJNR",
+        "childField": "OBJNR"
+      },
+      "filters": [
+        {
+          "id": "f7",
+          "field": "INACT",
+          "operator": "EQ",
+          "values": [
+            ""
+          ]
+        }
+      ],
+      "loadType": "full",
+      "full": {
+        "mode": "truncate_reload"
+      },
+      "incremental": null,
+      "frequency": "pipeline",
+      "targetTable": "stg_sap_coois_jest"
+    },
+    {
+      "sapTable": "TJ02T",
+      "description": "System Status Texts",
+      "metadataSource": "demo",
+      "selectedColumns": [
+        "ISTAT",
+        "SPRAS",
+        "TXT04",
+        "TXT30"
+      ],
+      "extractionOrder": 6,
+      "dependsOn": {
+        "parentTable": "JEST",
+        "parentField": "STAT",
+        "childField": "ISTAT"
+      },
+      "filters": [
+        {
+          "id": "f8",
+          "field": "SPRAS",
+          "operator": "EQ",
+          "param": "language"
+        }
+      ],
+      "loadType": "full",
+      "full": {
+        "mode": "truncate_reload"
+      },
+      "incremental": null,
+      "frequency": "pipeline",
+      "targetTable": "stg_sap_coois_tj02t"
+    },
+    {
+      "sapTable": "CEPCT",
+      "description": "Profit Centre Texts",
+      "metadataSource": "demo",
+      "selectedColumns": [
+        "SPRAS",
+        "PRCTR",
+        "DATBI",
+        "KOKRS",
+        "KTEXT",
+        "LTEXT",
+        "MCTXT"
+      ],
+      "extractionOrder": 7,
+      "dependsOn": {
+        "parentTable": "AUFK",
+        "parentField": "PRCTR",
+        "childField": "PRCTR"
+      },
+      "filters": [
+        {
+          "id": "f9",
+          "field": "SPRAS",
+          "operator": "EQ",
+          "param": "language"
+        }
+      ],
+      "loadType": "full",
+      "full": {
+        "mode": "truncate_reload"
+      },
+      "incremental": null,
+      "frequency": "pipeline",
+      "targetTable": "stg_sap_coois_cepct"
+    },
+    {
+      "sapTable": "T003P",
+      "description": "Order Type Texts",
+      "metadataSource": "demo",
+      "selectedColumns": [
+        "SPRAS",
+        "AUART",
+        "TXT"
+      ],
+      "extractionOrder": 8,
+      "dependsOn": {
+        "parentTable": "AUFK",
+        "parentField": "AUART",
+        "childField": "AUART"
+      },
+      "filters": [
+        {
+          "id": "f10",
+          "field": "SPRAS",
+          "operator": "EQ",
+          "param": "language"
+        }
+      ],
+      "loadType": "full",
+      "full": {
+        "mode": "truncate_reload"
+      },
+      "incremental": null,
+      "frequency": "pipeline",
+      "targetTable": "stg_sap_coois_t003p"
+    }
+  ]
+}

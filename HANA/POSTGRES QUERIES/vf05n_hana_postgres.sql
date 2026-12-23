@@ -24,7 +24,7 @@ CTE_SOLDTO_NAME AS (
         name2                   AS customer_name2,
         ort01                   AS city,
         land1                   AS country
-    FROM "sap_stg_hana"."stg_sap_vf05n_v2_kna1"
+    FROM "sap_stg_hana"."stg_sap_vf05n_kna1"
 ),
 
 /* ── Cancellation Status ───────────────────────────────────── */
@@ -36,7 +36,7 @@ CTE_CANCEL_STATUS AS (
             ELSE 'N'
         END                     AS is_cancelled,
         NULLIF(sfakn, '')       AS cancelled_by_doc
-    FROM "sap_stg_hana"."stg_sap_vf05n_v2_vbrk"
+    FROM "sap_stg_hana"."stg_sap_vf05n_vbrk"
 ),
 
 /* ── Executive Mapping ─────────────────────────────────────── */
@@ -44,7 +44,7 @@ CTE_EXECUTIVE AS (
     SELECT DISTINCT ON (vbeln)
         vbeln,
         pernr                   AS executive_id
-    FROM "sap_stg_hana"."stg_sap_vf05n_v2_vbpa"
+    FROM "sap_stg_hana"."stg_sap_vf05n_vbpa"
     WHERE pernr <> ''
     ORDER BY
         vbeln,
@@ -57,7 +57,7 @@ CTE_EXEC_NAME AS (
         pernr,
         ename                   AS executive_name,
         sname                   AS executive_name_sort
-    FROM "sap_stg_hana"."stg_sap_vf05n_v2_pa0001"
+    FROM "sap_stg_hana"."stg_sap_vf05n_pa0001"
 ),
 
 /* ── Warehouse Description ─────────────────────────────────── */
@@ -66,7 +66,7 @@ CTE_WAREHOUSE AS (
         werks,
         lgort,
         lgobe                   AS warehouse_name
-    FROM "sap_stg_hana"."stg_sap_vf05n_v2_t001l"
+    FROM "sap_stg_hana"."stg_sap_vf05n_t001l"
 ),
 
 /* ── Material Cost from MBEW ───────────────────────────────── */
@@ -75,7 +75,7 @@ CTE_MBEW AS (
         matnr,
         bwkey,
         stprs                   AS standard_price
-    FROM "sap_stg_hana"."stg_sap_vf05n_v2_mbew"
+    FROM "sap_stg_hana"."stg_sap_vf05n_mbew"
 )
 
 /* ═════════════════════════════════════════════════════════════
@@ -251,9 +251,9 @@ SELECT
     /* ── Audit ────────────────────────────────────────────── */
     vb.ernam                                        AS "Created"
 
-FROM "sap_stg_hana"."stg_sap_vf05n_v2_vbrk" vb
+FROM "sap_stg_hana"."stg_sap_vf05n_vbrk" vb
 
-INNER JOIN "sap_stg_hana"."stg_sap_vf05n_v2_vbrp" vp
+INNER JOIN "sap_stg_hana"."stg_sap_vf05n_vbrp" vp
     ON vp.vbeln = vb.vbeln
 
 LEFT JOIN CTE_SOLDTO_NAME sn

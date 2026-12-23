@@ -1,18 +1,37 @@
 # Environment and secrets
 .env
 .env.*
+!.env.example
 
 # Logs
 *.log
 logs/
 
-# Python cache and virtual environments
+# Python cache, test cache, and virtual environments
 __pycache__/
 *.py[cod]
+.pytest_cache/
 .venv/
 venv/
+
+# Backups and Office lock files
+*.bak
+*.bak-*
+~$*
 
 # Runtime progress files
 orchestrator_progress*.json
 
+# Keep curated portal table catalogue; ignore other YAML if needed
 *.yaml
+!sap_tables_by_module.yaml
+
+# Excel and CSV files (case-insensitive)
+*.[xX][lL][sS][xX]
+*.[xX][lL][sS]
+*.[cC][sS][vV]
+
+# Optional: uncomment any of these if you do NOT want them in Git
+# Claude outputs/
+# *.zip
+# portal/backend/db/portal_database/files_before_change/
